@@ -1,0 +1,9 @@
+{
+  "name": "Monir Digital Center",
+  "short_name": "MDC",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f4f7fb",
+  "theme_color": "#1769aa",
+  "description": "মনির ডিজিটাল সেন্টার ব্যবস্থাপনা অ্যাপ"
+}

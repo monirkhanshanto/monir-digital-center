@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="bn">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#1769aa" />
+    <title>মনির ডিজিটাল সেন্টার</title>
+    <link rel="icon" type="image/x-icon" href="assets/icon.png" />
+    <link rel="manifest" href="manifest.json" />
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar" id="sidebar">
+        <div class="brand">
+          <img
+            class="brand-logo"
+            src="assets/logo.png"
+            alt="Monir Digital Center logo"
+          />
+          <div>
+            <strong>মনির ডিজিটাল সেন্টার</strong
+            ><small>Management System</small>
+          </div>
+        </div>
+        <nav id="mainNav">
+          <button class="nav-link active" data-page="dashboard">
+            ▦ <span>ড্যাশবোর্ড</span>
+          </button>
+          <button class="nav-link" data-page="birth">
+            ▣ <span>জন্ম নিবন্ধন</span>
+          </button>
+          <button class="nav-link" data-page="customers">
+            ♙ <span>গ্রাহক তালিকা</span>
+          </button>
+          <button class="nav-link" data-page="services">
+            ▤ <span>সেবাসমূহ</span>
+          </button>
+          <button class="nav-link" data-page="orders">
+            ＋ <span>নতুন কাজ</span>
+          </button>
+          <button class="nav-link" data-page="accounts">
+            ৳ <span>আয় ও ব্যয়</span>
+          </button>
+          <button class="nav-link" data-page="dues">
+            ◷ <span>বকেয়া ও পেমেন্ট</span>
+          </button>
+          <button class="nav-link" data-page="reports">
+            ▧ <span>রিপোর্ট</span>
+          </button>
+          <button class="nav-link" data-page="settings">
+            ⚙ <span>সেটিংস</span>
+          </button>
+        </nav>
+        <div class="sidebar-foot">
+          <img src="assets/sidebar-landscape.jpg" alt="" />
+        </div>
+      </aside>
+      <main class="main-area">
+        <header class="topbar">
+          <button class="menu-toggle" id="menuToggle" aria-label="মেনু">
+            ☰
+          </button>
+          <div>
+            <strong id="pageTitle">ড্যাশবোর্ড</strong
+            ><small id="todayText"></small>
+          </div>
+          <div class="topbar-actions">
+            <a
+              class="btn btn-light"
+              href="index.html"
+              style="text-decoration: none"
+              >Public Website</a
+            >
+            <button
+              class="btn btn-light"
+              id="dashboardLangToggle"
+              type="button"
+            >
+              English
+            </button>
+            <div class="profile-menu" id="profileMenu">
+              <button
+                class="profile-trigger"
+                id="profileTrigger"
+                type="button"
+                aria-haspopup="true"
+                aria-expanded="false"
+              >
+                <img
+                  id="topProfileAvatar"
+                  src="assets/profile.png"
+                  alt="প্রোফাইল ছবি"
+                />
+                <span
+                  ><strong id="topProfileName">লোড হচ্ছে...</strong
+                  ><small id="topProfileEmail"></small
+                ></span>
+                <span class="profile-chevron">▾</span>
+              </button>
+              <div class="profile-dropdown hidden" id="profileDropdown">
+                <button type="button" id="openProfile">
+                  প্রোফাইল ও সেটিংস
+                </button>
+                <button type="button" id="profileLogout">Logout</button>
+              </div>
+            </div>
+          </div>
+        </header>
+        <div class="workspace">
+          <section id="pageContent" class="page-content"></section>
+          <aside class="dashboard-rail" aria-label="স্বাগতম ও যোগাযোগ">
+            <section class="welcome-card">
+              <div class="rail-card-heading">
+                <span>📢</span><strong>স্বাগতম!</strong>
+              </div>
+              <div class="welcome-copy">
+                মনির ডিজিটাল সেন্টারে আপনাকে স্বাগতম। এখানে সরকারি ও অন্যান্য
+                সকল সেবা সহজে ও দ্রুততার সাথে পাওয়া যায়।
+                <a class="welcome-more" href="style.html">আরও জানুন　→</a>
+              </div>
+              <div class="welcome-art">
+                <img src="assets/welcome-city.jpg" alt="" />
+              </div>
+            </section>
+            <section class="contact-card">
+              <div class="contact-heading">
+                ☎️ <strong>যোগাযোগ করুন</strong>
+              </div>
+              <div class="contact-line">
+                📍 <span>হাসনপুর চৌরাস্তা, সিধলা,<br />গৌরীপুর, ময়মনসিংহ</span>
+              </div>
+              <a
+                class="contact-line contact-link"
+                href="https://wa.me/8801946666721"
+                target="_blank"
+                rel="noopener"
+              >
+                <svg
+                  class="contact-brand whatsapp"
+                  viewBox="0 0 32 32"
+                  role="img"
+                  aria-label="WhatsApp"
+                >
+                  <circle cx="16" cy="16" r="15" fill="#25D366" />
+                  <path
+                    fill="#fff"
+                    d="M8.1 24.2 9.3 20a10.1 10.1 0 1 1 3.1 3.1l-4.3 1.1Zm4.5-3.1.3.2a8.1 8.1 0 1 0-2.5-2.5l.2.3-.7 2.4 2.7-.4Zm7.7-3.2c-.2-.1-1.4-.7-1.6-.8-.2-.1-.4-.1-.5.1-.2.2-.6.8-.8 1-.1.2-.3.2-.5.1a6.6 6.6 0 0 1-1.9-1.2 7.1 7.1 0 0 1-1.3-1.6c-.1-.2 0-.3.1-.5l.4-.4.2-.4c.1-.1 0-.3 0-.4l-.7-1.7c-.2-.4-.4-.4-.5-.4h-.5c-.2 0-.4.1-.6.3-.2.2-.8.8-.8 1.9s.8 2.2.9 2.3a9.4 9.4 0 0 0 3.7 3.2c.5.2.9.4 1.2.4.5.1 1 .1 1.3.1.4-.1 1.3-.5 1.5-1 .2-.5.2-.9.2-1s-.1-.2-.3-.3Z"
+                  />
+                </svg>
+                <strong>01946666721</strong>
+              </a>
+              <a
+                class="contact-line contact-link"
+                href="mailto:monirkhanjr84@gmail.com"
+              >
+                <svg
+                  class="contact-brand gmail"
+                  viewBox="0 0 32 24"
+                  role="img"
+                  aria-label="Gmail"
+                >
+                  <path fill="#4285F4" d="M2 6.1V22h5V11.1z" />
+                  <path fill="#34A853" d="M25 11.1V22h5V6.1z" />
+                  <path
+                    fill="#EA4335"
+                    d="M2 5.2 5.5 1 16 9.2 26.5 1 30 5.2 16 16.1z"
+                  />
+                  <path fill="#C5221F" d="M2 5.2v5.1l5 3.9v-5z" />
+                  <path fill="#FBBC04" d="M30 5.2v5.1l-5 3.9v-5z" />
+                </svg>
+                <strong>monirkhanjr84@gmail.com</strong>
+              </a>
+            </section>
+          </aside>
+        </div>
+      </main>
+    </div>
+    <div id="toast" class="toast" role="status"></div>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+    <script src="js/supabase-client.js"></script>
+    <script src="js/dashboard-auth.js"></script>
+    <script src="js/dashboard-profile.js"></script>
+    <script src="js/data-store.js"></script>
+    <script src="js/app.js"></script>
+  </body>
+</html>
