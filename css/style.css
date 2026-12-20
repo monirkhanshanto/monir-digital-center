@@ -229,3 +229,15 @@ body{font-size:13px}
   .topbar #pageTitle{font-size:15px}
   .sidebar .nav-link span{font-size:12px}
 }
+
+/* Customer history: clickable customer names and private dashboard detail dialog */
+.customer-name-link{border:0;background:transparent;padding:2px 0;color:#075fc8;font:inherit;font-weight:700;text-align:left;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.customer-name-link:hover{color:#003d91}
+.customer-history-modal{position:fixed;inset:0;z-index:1000;background:rgba(7,25,49,.58);display:flex;align-items:center;justify-content:center;padding:18px}
+.customer-history-card{width:min(1180px,100%);max-height:88vh;overflow:auto;background:#fff;border:1px solid #cbdcf1;border-radius:15px;padding:18px;box-shadow:0 18px 60px #061a3a45}
+.customer-history-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;margin-bottom:14px}
+.customer-history-head h3{margin:0;font-size:19px;color:#102d55}
+.customer-history-head p{margin:5px 0 0;color:#536b89;font-size:13px}
+.customer-history-card .table-wrap{overflow:auto}
+.customer-history-card .data-table{min-width:850px}
+@media(max-width:600px){.customer-history-modal{padding:8px}.customer-history-card{padding:12px;max-height:94vh}.customer-history-head{flex-direction:column}.customer-history-head .btn{align-self:flex-end}}
