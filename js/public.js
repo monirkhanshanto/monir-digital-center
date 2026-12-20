@@ -34,7 +34,7 @@
  let publicBirthRecords=[];
  const escapeHTML=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const publicDate=value=>{if(!value)return '—';const d=new Date(`${value}T00:00:00`);return Number.isNaN(d.getTime())?escapeHTML(value):d.toLocaleDateString('bn-BD',{year:'numeric',month:'2-digit',day:'2-digit'});};
- const deliveryLabel=value=>({submit:'অপেক্ষমাণ',received:'গ্রহণ করা হয়েছে','Higher A':'প্রক্রিয়াধীন',printed:'সম্পন্ন',delivered:'গ্রাহককে প্রদান'}[value]||value||'—');
+ const deliveryLabel=value=>({submit:'অপেক্ষমাণ',received:'গ্রহণ করা হয়েছে','Higher A':'প্রক্রিয়াধীন',printed:'সম্পন্ন',delivered:'গ্রাহককে প্রদান','Possible duplicate':'Possible duplicate',rejected:'rejected'}[value]||value||'—');
  const renderPublicBirthRows=()=>{
   const q=(publicSearch?.value||'').trim().toLocaleLowerCase();
   const filtered=publicBirthRecords.filter(r=>[r.application_date,r.customer_name,r.date_of_birth,r.application_no,r.application_type,r.village,deliveryLabel(r.delivery_status)].some(v=>String(v??'').toLocaleLowerCase().includes(q)));
