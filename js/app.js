@@ -271,38 +271,34 @@ window.MDC_AUTH_READY.then((authenticated) => {
       )
       .join("");
   }
-  function renderCustomers() {
-    const all = allWork();
+  function customerGroups() {
     const map = new Map();
-    all.forEach((x) => {
-      const k = (x.mobile || x.person).toLowerCase();
-      if (!map.has(k))
-        map.set(k, {
-          name: x.person,
-          mobile: x.mobile || "",
-          count: 0,
-          last: x.date,
-          service: x.kind,
-        });
-      const c = map.get(k);
-      c.count++;
-      if (x.date > c.last) {
-        c.last = x.date;
-        c.service = x.kind;
-      }
+    allWork().forEach((x) => {
+      const mobile = String(x.mobile || "").trim();
+      const key = mobile ? `mobile:${mobile.replace(/\D/g, "")}` : `name:${String(x.person || "").trim().toLowerCase()}`;
+      if (!map.has(key)) map.set(key, { key, name: x.person || "", mobile, works: [], last: x.date || "", service: x.kind || "" });
+      const customer = map.get(key);
+      customer.works.push(x);
+      if ((x.date || "") > customer.last) { customer.last = x.date || ""; customer.service = x.kind || ""; customer.name = x.person || customer.name; }
     });
-    const list = [...map.values()];
-    return `<div class="page-heading"><div><h2>গ্রাহক তালিকা</h2><p>জন্ম নিবন্ধন ও নতুন কাজ থেকে গ্রাহকের তথ্য স্বয়ংক্রিয়ভাবে যুক্ত হয়</p></div></div><div class="toolbar"><input id="customerSearch" placeholder="নাম বা মোবাইল দিয়ে খুঁজুন"></div><div class="table-wrap"><table class="data-table"><thead><tr><th>ক্রম</th><th>গ্রাহকের নাম</th><th>মোবাইল</th><th>মোট কাজ</th><th>সর্বশেষ কাজের তারিখ</th><th>সর্বশেষ সেবা</th></tr></thead><tbody id="customerBody">${customerRows(list)}</tbody></table></div>`;
+    return [...map.values()].map(c => ({ ...c, count: c.works.length, works: c.works.sort((a,b) => String(b.date || "").localeCompare(String(a.date || ""))) }));
+  }
+  function renderCustomers() {
+    const list = customerGroups();
+    return `<div class="page-heading"><div><h2>গ্রাহক তালিকা</h2><p>গ্রাহকের নামের ওপর ক্লিক করলে তার পূর্বের সকল কাজ দেখা যাবে</p></div></div><div class="toolbar"><input id="customerSearch" placeholder="নাম বা মোবাইল দিয়ে খুঁজুন"></div><div class="table-wrap"><table class="data-table"><thead><tr><th>ক্রম</th><th>গ্রাহকের নাম</th><th>মোবাইল</th><th>মোট কাজ</th><th>সর্বশেষ কাজের তারিখ</th><th>সর্বশেষ সেবা</th></tr></thead><tbody id="customerBody">${customerRows(list)}</tbody></table></div><div id="customerHistoryModal" class="customer-history-modal hidden" role="dialog" aria-modal="true" aria-labelledby="customerHistoryTitle"><div class="customer-history-card"><div class="customer-history-head"><div><h3 id="customerHistoryTitle">গ্রাহকের কাজের ইতিহাস</h3><p id="customerHistoryMeta"></p></div><button type="button" class="btn btn-light" id="customerHistoryClose">বন্ধ করুন ✕</button></div><div class="table-wrap"><table class="data-table"><thead><tr><th>ক্রম</th><th>তারিখ</th><th>কাজের ধরন</th><th>আবেদন নম্বর / জন্ম তারিখ</th><th>মোট টাকা</th><th>জমা</th><th>বকেয়া</th><th>ডেলিভারি / পেমেন্ট</th><th>মন্তব্য</th></tr></thead><tbody id="customerHistoryBody"></tbody></table></div></div></div>`;
   }
   function customerRows(list) {
     return list.length
-      ? list
-          .map(
-            (x, i) =>
-              `<tr><td>${i + 1}</td><td>${esc(x.name)}</td><td>${esc(x.mobile)}</td><td>${x.count}</td><td>${esc(x.last)}</td><td>${esc(x.service)}</td></tr>`,
-          )
-          .join("")
+      ? list.map((x, i) => `<tr><td>${i + 1}</td><td><button type="button" class="customer-name-link" data-customer-key="${esc(x.key)}">${esc(x.name)}</button></td><td>${esc(x.mobile)}</td><td>${x.count}</td><td>${esc(formatDate(x.last))}</td><td>${esc(x.service)}</td></tr>`).join("")
       : `<tr><td colspan="6" class="empty">এখনো কোনো গ্রাহক যোগ হয়নি</td></tr>`;
+  }
+  function customerHistoryRows(customer) {
+    return customer.works.map((x, i) => {
+      const isBirth = x.kind === "জন্ম নিবন্ধন";
+      const detail = isBirth ? `${x.applicationNo || "—"}${x.dob ? ` / ${formatDate(x.dob)}` : ""}` : "—";
+      const delivery = isBirth ? (x.delivery || "—") : status(x);
+      return `<tr><td>${i + 1}</td><td>${esc(formatDate(x.date))}</td><td>${esc(x.kind)}</td><td>${esc(detail)}</td><td>${money(x.total)}</td><td>${money(x.paid)}</td><td>${money(due(x))}</td><td>${esc(delivery)}</td><td>${esc(x.comment || "")}</td></tr>`;
+    }).join("") || `<tr><td colspan="9" class="empty">কোনো কাজ পাওয়া যায়নি</td></tr>`;
   }
   function renderServices() {
     return `<div class="page-heading"><div><h2>সেবাসমূহ</h2><p>সেন্টারে দেওয়া সেবার তালিকা পরিচালনা করুন</p></div></div><div class="form-card"><h3>নতুন সেবা যোগ করুন</h3><form id="serviceForm" class="toolbar"><input name="service" required placeholder="সেবার নাম লিখুন"><button class="btn btn-primary">সেবা যোগ করুন</button></form></div><div class="table-wrap"><table class="data-table"><thead><tr><th>ক্রম</th><th>সেবার নাম</th><th>অ্যাকশন</th></tr></thead><tbody>${services.map((s, i) => `<tr><td>${i + 1}</td><td>${esc(s)}</td><td><button class="btn btn-danger btn-sm" data-del-service="${i}">মুছুন</button></td></tr>`).join("")}</tbody></table></div>`;
@@ -513,33 +509,28 @@ window.MDC_AUTH_READY.then((authenticated) => {
   }
   function bindCustomers() {
     const input = $("#customerSearch");
-    input.oninput = () => {
-      const q = input.value.toLowerCase();
-      const all = allWork(),
-        map = new Map();
-      all.forEach((x) => {
-        const k = (x.mobile || x.person).toLowerCase();
-        if (!map.has(k))
-          map.set(k, {
-            name: x.person,
-            mobile: x.mobile || "",
-            count: 0,
-            last: x.date,
-            service: x.kind,
-          });
-        const c = map.get(k);
-        c.count++;
-        if (x.date > c.last) {
-          c.last = x.date;
-          c.service = x.kind;
-        }
-      });
-      $("#customerBody").innerHTML = customerRows(
-        [...map.values()].filter((x) =>
-          `${x.name} ${x.mobile}`.toLowerCase().includes(q),
-        ),
-      );
+    const modal = $("#customerHistoryModal");
+    const close = () => modal?.classList.add("hidden");
+    const showHistory = (key) => {
+      const customer = customerGroups().find(x => x.key === key);
+      if (!customer) return;
+      $("#customerHistoryTitle").textContent = `${customer.name} — কাজের ইতিহাস`;
+      $("#customerHistoryMeta").textContent = `মোবাইল: ${customer.mobile || "নেই"} | মোট কাজ: ${customer.count}টি`;
+      $("#customerHistoryBody").innerHTML = customerHistoryRows(customer);
+      modal.classList.remove("hidden");
     };
+    const renderFiltered = () => {
+      const q = input.value.toLowerCase().trim();
+      $("#customerBody").innerHTML = customerRows(customerGroups().filter(x => `${x.name} ${x.mobile}`.toLowerCase().includes(q)));
+    };
+    input.oninput = renderFiltered;
+    $("#customerBody").addEventListener("click", e => {
+      const button = e.target.closest("[data-customer-key]");
+      if (button) showHistory(button.dataset.customerKey);
+    });
+    $("#customerHistoryClose").onclick = close;
+    modal.addEventListener("click", e => { if (e.target === modal) close(); });
+    document.addEventListener("keydown", e => { if (e.key === "Escape") close(); }, { once: false });
   }
   function bindReport() {
     const update = () =>
