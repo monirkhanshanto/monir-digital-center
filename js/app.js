@@ -244,7 +244,7 @@ window.MDC_AUTH_READY.then((authenticated) => {
     return `<div class="form-card"><h3>${x.id ? "আবেদন সম্পাদনা" : "নতুন জন্ম নিবন্ধন আবেদন"}</h3><form id="birthForm"><div class="form-grid">
 <div class="field"><label>আবেদনের তারিখ <span class="required">*</span></label><input name="date" type="date" lang="en-GB" value="${esc(x.date || today())}" required></div>
 <div class="field"><label>গ্রাহকের নাম <span class="required">*</span></label><input name="name" value="${esc(x.name || "")}" required placeholder="পূর্ণ নাম"></div>
-<div class="field"><label>জন্ম তারিখ <span class="required">*</span></label><input id="dobDate" name="dob" type="date" lang="en-GB" value="${esc(x.dob || "")}" required></div>
+<div class="field"><label>জন্ম তারিখ (DD/MM/YYYY) <span class="required">*</span></label><input id="dobDate" name="dob" type="text" inputmode="numeric" autocomplete="bday" maxlength="10" pattern="\\d{2}/\\d{2}/\\d{4}" placeholder="DD/MM/YYYY" value="${esc(formatDate(x.dob || ""))}" required></div>
 <div class="field"><label>আবেদন নম্বর <span class="required">*</span></label><input name="applicationNo" value="${esc(x.applicationNo || "")}" required></div>
 <div class="field"><label>আবেদনের ধরন <span class="required">*</span></label><select name="type" required><option value="">নির্বাচন করুন</option>${["নতুন জন্ম নিবন্ধন", "পুনর্মুদ্রণ", "জন্ম নিবন্ধন সংশোধন"].map((v) => `<option ${x.type === v ? "selected" : ""}>${v}</option>`).join("")}</select></div>
 <div class="field"><label>মোবাইল নম্বর</label><input name="mobile" value="${esc(x.mobile || "")}" inputmode="tel"></div>
@@ -372,17 +372,25 @@ window.MDC_AUTH_READY.then((authenticated) => {
       editingBirth = null;
       render();
     };
+    const dobField = $("#dobDate");
+    dobField.addEventListener("input", () => {
+      const digits = dobField.value.replace(/\D/g, "").slice(0, 8);
+      dobField.value = digits.length > 4 ? `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}` : digits.length > 2 ? `${digits.slice(0, 2)}/${digits.slice(2)}` : digits;
+    });
     form.onsubmit = async (e) => {
       e.preventDefault();
-      const fd = new FormData(form),
-        dob = fd.get("dob");
-      if (
-        !dob ||
-        !/^\d{4}-\d{2}-\d{2}$/.test(dob) ||
-        (() => { const parsed = new Date(`${dob}T00:00:00`); return Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== dob; })() ||
-        new Date(`${dob}T00:00:00`) > new Date(`${today()}T00:00:00`)
-      ) {
-        toast("সঠিক জন্ম তারিখ দিন");
+      const fd = new FormData(form);
+      const dobInput = String(fd.get("dob") || "").trim();
+      const dobMatch = dobInput.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+      let dob = "";
+      if (dobMatch) {
+        const [, dd, mm, yyyy] = dobMatch;
+        const candidate = `${yyyy}-${mm}-${dd}`;
+        const parsed = new Date(`${candidate}T00:00:00`);
+        if (!Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === candidate && candidate <= today()) dob = candidate;
+      }
+      if (!dob) {
+        toast("জন্ম তারিখ DD/MM/YYYY ফরম্যাটে সঠিকভাবে লিখুন (যেমন 25/03/2001)");
         return;
       }
       const total = Number(fd.get("total")),
