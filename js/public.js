@@ -33,7 +33,7 @@
  const publicSearchCount=document.getElementById('publicBirthSearchCount');
  let publicBirthRecords=[];
  const escapeHTML=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- const publicDate=value=>{if(!value)return '—';const d=new Date(`${value}T00:00:00`);return Number.isNaN(d.getTime())?escapeHTML(value):d.toLocaleDateString('bn-BD',{year:'numeric',month:'2-digit',day:'2-digit'});};
+ const publicDate=value=>{if(!value)return '—';const raw=String(value).trim();let m=raw.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);if(m)return `${String(m[3]).padStart(2,'0')}/${String(m[2]).padStart(2,'0')}/${m[1]}`;m=raw.match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})$/);return m?`${String(m[1]).padStart(2,'0')}/${String(m[2]).padStart(2,'0')}/${m[3]}`:escapeHTML(raw);};
  const deliveryLabel=value=>({submit:'অপেক্ষমাণ',received:'গ্রহণ করা হয়েছে','Higher A':'প্রক্রিয়াধীন',printed:'সম্পন্ন',delivered:'গ্রাহককে প্রদান','Possible duplicate':'Possible duplicate',rejected:'rejected'}[value]||value||'—');
  const renderPublicBirthRows=()=>{
   const q=(publicSearch?.value||'').trim().toLocaleLowerCase();

@@ -241,12 +241,10 @@ window.MDC_AUTH_READY.then((authenticated) => {
     });
   }
   function birthForm(x = {}) {
-    const dob = x.dob || "",
-      parts = dob.split("-");
     return `<div class="form-card"><h3>${x.id ? "আবেদন সম্পাদনা" : "নতুন জন্ম নিবন্ধন আবেদন"}</h3><form id="birthForm"><div class="form-grid">
-<div class="field"><label>আবেদনের তারিখ <span class="required">*</span></label><input name="date" type="date" value="${esc(x.date || today())}" required></div>
+<div class="field"><label>আবেদনের তারিখ <span class="required">*</span></label><input name="date" type="date" lang="en-GB" value="${esc(x.date || today())}" required></div>
 <div class="field"><label>গ্রাহকের নাম <span class="required">*</span></label><input name="name" value="${esc(x.name || "")}" required placeholder="পূর্ণ নাম"></div>
-<div class="field"><label>জন্ম তারিখ <span class="required">*</span></label><div class="dob-group"><input id="dobDay" inputmode="numeric" maxlength="2" placeholder="দিন" value="${parts[2] || ""}" required><input id="dobMonth" inputmode="numeric" maxlength="2" placeholder="মাস" value="${parts[1] || ""}" required><input id="dobYear" inputmode="numeric" maxlength="4" placeholder="বছর" value="${parts[0] || ""}" required></div></div>
+<div class="field"><label>জন্ম তারিখ <span class="required">*</span></label><input id="dobDate" name="dob" type="date" lang="en-GB" value="${esc(x.dob || "")}" required></div>
 <div class="field"><label>আবেদন নম্বর <span class="required">*</span></label><input name="applicationNo" value="${esc(x.applicationNo || "")}" required></div>
 <div class="field"><label>আবেদনের ধরন <span class="required">*</span></label><select name="type" required><option value="">নির্বাচন করুন</option>${["নতুন জন্ম নিবন্ধন", "পুনর্মুদ্রণ", "জন্ম নিবন্ধন সংশোধন"].map((v) => `<option ${x.type === v ? "selected" : ""}>${v}</option>`).join("")}</select></div>
 <div class="field"><label>মোবাইল নম্বর</label><input name="mobile" value="${esc(x.mobile || "")}" inputmode="tel"></div>
@@ -259,7 +257,7 @@ window.MDC_AUTH_READY.then((authenticated) => {
   }
   function renderBirth() {
     const rows = birthRows();
-    return `${birthForm(editingBirth || {})}<div class="page-heading"><div><h2>জন্ম নিবন্ধন আবেদন তালিকা</h2><p>আবেদন খুঁজুন, সম্পাদনা করুন এবং রিপোর্ট প্রিন্ট করুন</p></div></div><div class="toolbar no-print"><input id="birthSearch" placeholder="নাম / আবেদন নম্বর / মোবাইল খুঁজুন"><input id="birthDateFilter" type="date"><button class="btn btn-light" id="universalSearchToggle" type="button">ইউনিভার্সাল সার্চ</button><button class="btn btn-light" id="birthPrint">দৈনিক রিপোর্ট প্রিন্ট</button></div><div id="universalSearchPanel" class="form-card no-print hidden"><h3>ইউনিভার্সাল সার্চ</h3><div class="form-grid"><div class="field"><label>শুরুর তারিখ</label><input id="univStartDate" type="date"></div><div class="field"><label>শেষ তারিখ</label><input id="univEndDate" type="date"></div><div class="field"><label>ধরন</label><select id="univType"><option value="">সব ধরন</option>${["নতুন জন্ম নিবন্ধন", "পুনর্মুদ্রণ", "জন্ম নিবন্ধন সংশোধন"].map(v => `<option value="${v}">${v}</option>`).join("")}</select></div><div class="field"><label>গ্রাম</label><select id="univVillage"><option value="">সব গ্রাম</option>${[...new Set(rows.map(x => x.village).filter(Boolean))].sort().map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join("")}</select></div><div class="field"><label>মোবাইল</label><input id="univMobile" inputmode="tel" placeholder="মোবাইল নম্বরের অংশ লিখুন"></div><div class="field"><label>ডেলিভারি</label><select id="univDelivery"><option value="">সব অবস্থা</option>${["submit", "received", "Higher A", "printed", "delivered", "Possible duplicate", "rejected"].map(v => `<option value="${v}">${v}</option>`).join("")}</select></div><div class="field"><label>পেমেন্ট</label><select id="univPayment"><option value="">সব পেমেন্ট</option><option value="Paid">Paid</option><option value="Unpaid">Unpaid</option></select></div></div><div class="form-actions"><button class="btn btn-primary" id="univSearchRun" type="button">সার্চ করুন</button><button class="btn btn-light" id="univSearchReset" type="button">রিসেট</button><button class="btn btn-success" id="univSearchPrint" type="button">সার্চের ফলাফল প্রিন্ট</button></div><div class="form-actions" id="bulkDeliveryTools"><label>নির্বাচিত আবেদনের ডেলিভারি</label><select id="bulkDeliveryValue"><option value="">নতুন অবস্থা নির্বাচন</option>${["submit", "received", "Higher A", "printed", "delivered", "Possible duplicate", "rejected"].map(v => `<option value="${v}">${v}</option>`).join("")}</select><button class="btn btn-primary" id="bulkDeliveryApply" type="button">নির্বাচিতগুলো আপডেট</button><button class="btn btn-light" id="bulkSelectAll" type="button">সব নির্বাচন</button></div><p class="subtle" id="univResultCount">সার্চের জন্য তথ্য নির্বাচন করুন।</p></div><div class="table-wrap"><table class="data-table"><thead><tr><th>ক্রম</th><th>আবেদনের তারিখ</th><th>গ্রাহক</th><th>জন্ম তারিখ</th><th>আবেদন নম্বর</th><th>ধরন</th><th>মোবাইল</th><th>এলাকা</th><th>টাকা</th><th>পেমেন্ট</th><th>ডেলিভারি</th><th>মন্তব্য</th><th class="no-print">অ্যাকশন</th></tr></thead><tbody id="birthTbody">${birthTableRows(rows)}</tbody></table></div>`;
+    return `${birthForm(editingBirth || {})}<div class="page-heading"><div><h2>জন্ম নিবন্ধন আবেদন তালিকা</h2><p>আবেদন খুঁজুন, সম্পাদনা করুন এবং রিপোর্ট প্রিন্ট করুন</p></div></div><div class="toolbar no-print"><input id="birthSearch" placeholder="নাম / আবেদন নম্বর / মোবাইল খুঁজুন"><input id="birthDateFilter" type="date" lang="en-GB"><button class="btn btn-light" id="universalSearchToggle" type="button">ইউনিভার্সাল সার্চ</button><button class="btn btn-light" id="birthPrint">দৈনিক রিপোর্ট প্রিন্ট</button></div><div id="universalSearchPanel" class="form-card no-print hidden"><h3>ইউনিভার্সাল সার্চ</h3><div class="form-grid"><div class="field"><label>শুরুর তারিখ</label><input id="univStartDate" type="date" lang="en-GB"></div><div class="field"><label>শেষ তারিখ</label><input id="univEndDate" type="date" lang="en-GB"></div><div class="field"><label>ধরন</label><select id="univType"><option value="">সব ধরন</option>${["নতুন জন্ম নিবন্ধন", "পুনর্মুদ্রণ", "জন্ম নিবন্ধন সংশোধন"].map(v => `<option value="${v}">${v}</option>`).join("")}</select></div><div class="field"><label>গ্রাম</label><select id="univVillage"><option value="">সব গ্রাম</option>${[...new Set(rows.map(x => x.village).filter(Boolean))].sort().map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join("")}</select></div><div class="field"><label>মোবাইল</label><input id="univMobile" inputmode="tel" placeholder="মোবাইল নম্বরের অংশ লিখুন"></div><div class="field"><label>ডেলিভারি</label><select id="univDelivery"><option value="">সব অবস্থা</option>${["submit", "received", "Higher A", "printed", "delivered", "Possible duplicate", "rejected"].map(v => `<option value="${v}">${v}</option>`).join("")}</select></div><div class="field"><label>পেমেন্ট</label><select id="univPayment"><option value="">সব পেমেন্ট</option><option value="Paid">Paid</option><option value="Unpaid">Unpaid</option></select></div></div><div class="form-actions"><button class="btn btn-primary" id="univSearchRun" type="button">সার্চ করুন</button><button class="btn btn-light" id="univSearchReset" type="button">রিসেট</button><button class="btn btn-success" id="univSearchPrint" type="button">সার্চের ফলাফল প্রিন্ট</button></div><div class="form-actions" id="bulkDeliveryTools"><label>নির্বাচিত আবেদনের ডেলিভারি</label><select id="bulkDeliveryValue"><option value="">নতুন অবস্থা নির্বাচন</option>${["submit", "received", "Higher A", "printed", "delivered", "Possible duplicate", "rejected"].map(v => `<option value="${v}">${v}</option>`).join("")}</select><button class="btn btn-primary" id="bulkDeliveryApply" type="button">নির্বাচিতগুলো আপডেট</button><button class="btn btn-light" id="bulkSelectAll" type="button">সব নির্বাচন</button></div><p class="subtle" id="univResultCount">সার্চের জন্য তথ্য নির্বাচন করুন।</p></div><div class="table-wrap"><table class="data-table"><thead><tr><th>ক্রম</th><th>আবেদনের তারিখ</th><th>গ্রাহক</th><th>জন্ম তারিখ</th><th>আবেদন নম্বর</th><th>ধরন</th><th>মোবাইল</th><th>এলাকা</th><th>টাকা</th><th>পেমেন্ট</th><th>ডেলিভারি</th><th>মন্তব্য</th><th class="no-print">অ্যাকশন</th></tr></thead><tbody id="birthTbody">${birthTableRows(rows)}</tbody></table></div>`;
   }
   function birthTableRows(rows) {
     if (!rows.length)
@@ -274,37 +272,38 @@ window.MDC_AUTH_READY.then((authenticated) => {
   function customerGroups() {
     const map = new Map();
     allWork().forEach((x) => {
-      const mobile = String(x.mobile || "").trim();
-      const key = mobile ? `mobile:${mobile.replace(/\D/g, "")}` : `name:${String(x.person || "").trim().toLowerCase()}`;
-      if (!map.has(key)) map.set(key, { key, name: x.person || "", mobile, works: [], last: x.date || "", service: x.kind || "" });
-      const customer = map.get(key);
-      customer.works.push(x);
-      if ((x.date || "") > customer.last) { customer.last = x.date || ""; customer.service = x.kind || ""; customer.name = x.person || customer.name; }
+      const key = String(x.mobile || x.person || "").trim().toLowerCase();
+      if (!map.has(key)) map.set(key, { key, name: x.person, mobile: x.mobile || "", count: 0, last: x.date, service: x.kind });
+      const c = map.get(key);
+      c.count++;
+      if (x.date > c.last) { c.last = x.date; c.service = x.kind; }
     });
-    return [...map.values()].map(c => ({ ...c, count: c.works.length, works: c.works.sort((a,b) => String(b.date || "").localeCompare(String(a.date || ""))) }));
+    return [...map.values()];
   }
   function renderCustomers() {
     const list = customerGroups();
-    return `<div class="page-heading"><div><h2>গ্রাহক তালিকা</h2><p>গ্রাহকের নামের ওপর ক্লিক করলে তার পূর্বের সকল কাজ দেখা যাবে</p></div></div><div class="toolbar"><input id="customerSearch" placeholder="নাম বা মোবাইল দিয়ে খুঁজুন"></div><div class="table-wrap"><table class="data-table"><thead><tr><th>ক্রম</th><th>গ্রাহকের নাম</th><th>মোবাইল</th><th>মোট কাজ</th><th>সর্বশেষ কাজের তারিখ</th><th>সর্বশেষ সেবা</th></tr></thead><tbody id="customerBody">${customerRows(list)}</tbody></table></div><div id="customerHistoryModal" class="customer-history-modal hidden" role="dialog" aria-modal="true" aria-labelledby="customerHistoryTitle"><div class="customer-history-card"><div class="customer-history-head"><div><h3 id="customerHistoryTitle">গ্রাহকের কাজের ইতিহাস</h3><p id="customerHistoryMeta"></p></div><button type="button" class="btn btn-light" id="customerHistoryClose">বন্ধ করুন ✕</button></div><div class="table-wrap"><table class="data-table"><thead><tr><th>ক্রম</th><th>তারিখ</th><th>কাজের ধরন</th><th>আবেদন নম্বর / জন্ম তারিখ</th><th>মোট টাকা</th><th>জমা</th><th>বকেয়া</th><th>ডেলিভারি / পেমেন্ট</th><th>মন্তব্য</th></tr></thead><tbody id="customerHistoryBody"></tbody></table></div></div></div>`;
+    return `<div class="page-heading"><div><h2>গ্রাহক তালিকা</h2><p>জন্ম নিবন্ধন ও নতুন কাজ থেকে গ্রাহকের তথ্য স্বয়ংক্রিয়ভাবে যুক্ত হয়। পূর্বের কাজ দেখতে গ্রাহকের নামে ক্লিক করুন।</p></div></div><div class="toolbar"><input id="customerSearch" placeholder="নাম বা মোবাইল দিয়ে খুঁজুন"></div><div class="table-wrap"><table class="data-table"><thead><tr><th>ক্রম</th><th>গ্রাহকের নাম</th><th>মোবাইল</th><th>মোট কাজ</th><th>সর্বশেষ কাজের তারিখ</th><th>সর্বশেষ সেবা</th></tr></thead><tbody id="customerBody">${customerRows(list)}</tbody></table></div><div id="customerHistoryModal" class="customer-history-modal" aria-hidden="true"><section class="customer-history-dialog" role="dialog" aria-modal="true" aria-labelledby="customerHistoryTitle"><div class="customer-history-head"><div><h2 id="customerHistoryTitle">গ্রাহকের কাজের ইতিহাস</h2><p id="customerHistoryMeta"></p></div><button type="button" class="customer-history-close" id="customerHistoryClose" aria-label="বন্ধ করুন">×</button></div><div class="table-wrap"><table class="data-table"><thead><tr><th>তারিখ</th><th>কাজ / সেবা</th><th>আবেদন নম্বর</th><th>মোট টাকা</th><th>জমা</th><th>বকেয়া</th><th>পেমেন্ট</th><th>ডেলিভারি</th></tr></thead><tbody id="customerHistoryBody"></tbody></table></div></section></div>`;
   }
   function customerRows(list) {
     return list.length
-      ? list.map((x, i) => `<tr><td>${i + 1}</td><td><button type="button" class="customer-name-link" data-customer-key="${esc(x.key)}">${esc(x.name)}</button></td><td>${esc(x.mobile)}</td><td>${x.count}</td><td>${esc(formatDate(x.last))}</td><td>${esc(x.service)}</td></tr>`).join("")
+      ? list.map((x, i) => `<tr><td>${i + 1}</td><td><button type="button" class="customer-name-link" data-customer-key="${esc(encodeURIComponent(x.key))}">${esc(x.name)}</button></td><td>${esc(x.mobile)}</td><td>${x.count}</td><td>${esc(x.last)}</td><td>${esc(x.service)}</td></tr>`).join("")
       : `<tr><td colspan="6" class="empty">এখনো কোনো গ্রাহক যোগ হয়নি</td></tr>`;
   }
-  function customerHistoryRows(customer) {
-    return customer.works.map((x, i) => {
-      const isBirth = x.kind === "জন্ম নিবন্ধন";
-      const detail = isBirth ? `${x.applicationNo || "—"}${x.dob ? ` / ${formatDate(x.dob)}` : ""}` : "—";
-      const delivery = isBirth ? (x.delivery || "—") : status(x);
-      return `<tr><td>${i + 1}</td><td>${esc(formatDate(x.date))}</td><td>${esc(x.kind)}</td><td>${esc(detail)}</td><td>${money(x.total)}</td><td>${money(x.paid)}</td><td>${money(due(x))}</td><td>${esc(delivery)}</td><td>${esc(x.comment || "")}</td></tr>`;
-    }).join("") || `<tr><td colspan="9" class="empty">কোনো কাজ পাওয়া যায়নি</td></tr>`;
+  function openCustomerHistory(key) {
+    const work = allWork().filter((x) => String(x.mobile || x.person || "").trim().toLowerCase() === key).sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
+    if (!work.length) return;
+    const modal = $("#customerHistoryModal");
+    const first = work[0];
+    $("#customerHistoryTitle").textContent = first.person || first.name || "গ্রাহকের কাজের ইতিহাস";
+    $("#customerHistoryMeta").textContent = `${first.mobile ? `মোবাইল: ${first.mobile} · ` : ""}মোট কাজ: ${work.length}টি`;
+    $("#customerHistoryBody").innerHTML = work.map((x) => `<tr><td>${esc(formatDate(x.date))}</td><td>${esc(x.kind)}</td><td>${esc(x.applicationNo || "—")}</td><td>${money(x.total)}</td><td>${money(x.paid)}</td><td>${money(due(x))}</td><td><span class="status ${status(x) === "Paid" ? "paid" : "unpaid"}">${status(x) === "Paid" ? "পরিশোধিত" : "বকেয়া"}</span></td><td>${esc(x.delivery || "—")}</td></tr>`).join("");
+    modal.classList.add("open"); modal.setAttribute("aria-hidden", "false"); document.body.classList.add("customer-history-open");
   }
   function renderServices() {
     return `<div class="page-heading"><div><h2>সেবাসমূহ</h2><p>সেন্টারে দেওয়া সেবার তালিকা পরিচালনা করুন</p></div></div><div class="form-card"><h3>নতুন সেবা যোগ করুন</h3><form id="serviceForm" class="toolbar"><input name="service" required placeholder="সেবার নাম লিখুন"><button class="btn btn-primary">সেবা যোগ করুন</button></form></div><div class="table-wrap"><table class="data-table"><thead><tr><th>ক্রম</th><th>সেবার নাম</th><th>অ্যাকশন</th></tr></thead><tbody>${services.map((s, i) => `<tr><td>${i + 1}</td><td>${esc(s)}</td><td><button class="btn btn-danger btn-sm" data-del-service="${i}">মুছুন</button></td></tr>`).join("")}</tbody></table></div>`;
   }
   function orderForm(x = {}) {
-    return `<div class="form-card"><h3>${x.id ? "কাজ সম্পাদনা" : "নতুন কাজ যোগ করুন"}</h3><form id="orderForm"><div class="form-grid"><div class="field"><label>তারিখ *</label><input name="date" type="date" value="${esc(x.date || today())}" required></div><div class="field"><label>গ্রাহকের নাম *</label><input name="name" value="${esc(x.name || "")}" required></div><div class="field"><label>মোবাইল</label><input name="mobile" value="${esc(x.mobile || "")}"></div><div class="field"><label>সেবার নাম *</label><select name="service" required><option value="">নির্বাচন করুন</option>${services.map((s) => `<option ${x.service === s ? "selected" : ""}>${esc(s)}</option>`).join("")}</select></div><div class="field"><label>মোট টাকা *</label><input name="total" type="number" min="0" value="${x.total ?? ""}" required></div><div class="field"><label>জমা টাকা *</label><input name="paid" type="number" min="0" value="${x.id ? x.paid : ""}" required></div><div class="field"><label>মন্তব্য</label><input name="comment" value="${esc(x.comment || "")}"></div></div><div class="form-actions"><button class="btn btn-primary">সংরক্ষণ করুন</button><button type="button" class="btn btn-light" id="orderCancel">বাতিল</button></div></form></div>`;
+    return `<div class="form-card"><h3>${x.id ? "কাজ সম্পাদনা" : "নতুন কাজ যোগ করুন"}</h3><form id="orderForm"><div class="form-grid"><div class="field"><label>তারিখ *</label><input name="date" type="date" lang="en-GB" value="${esc(x.date || today())}" required></div><div class="field"><label>গ্রাহকের নাম *</label><input name="name" value="${esc(x.name || "")}" required></div><div class="field"><label>মোবাইল</label><input name="mobile" value="${esc(x.mobile || "")}"></div><div class="field"><label>সেবার নাম *</label><select name="service" required><option value="">নির্বাচন করুন</option>${services.map((s) => `<option ${x.service === s ? "selected" : ""}>${esc(s)}</option>`).join("")}</select></div><div class="field"><label>মোট টাকা *</label><input name="total" type="number" min="0" value="${x.total ?? ""}" required></div><div class="field"><label>জমা টাকা *</label><input name="paid" type="number" min="0" value="${x.id ? x.paid : ""}" required></div><div class="field"><label>মন্তব্য</label><input name="comment" value="${esc(x.comment || "")}"></div></div><div class="form-actions"><button class="btn btn-primary">সংরক্ষণ করুন</button><button type="button" class="btn btn-light" id="orderCancel">বাতিল</button></div></form></div>`;
   }
   function renderOrders() {
     const rows = orderRows();
@@ -316,7 +315,7 @@ window.MDC_AUTH_READY.then((authenticated) => {
     return `<div class="page-heading"><div><h2>বকেয়া ও পেমেন্ট</h2><p>জন্ম নিবন্ধন ও অন্যান্য কাজের পেমেন্ট অবস্থা</p></div><button class="btn btn-light" onclick="window.print()">প্রিন্ট</button></div><div class="stats-grid"><div class="stat-card"><small>মোট বকেয়া</small><strong>${money(total)}</strong></div><div class="stat-card"><small>বকেয়া কাজের সংখ্যা</small><strong>${rows.length}</strong></div><div class="stat-card"><small>Paid কাজ</small><strong>${allWork().filter((x) => status(x) === "Paid").length}</strong></div><div class="stat-card"><small>Unpaid কাজ</small><strong>${rows.length}</strong></div></div><div class="table-wrap"><table class="data-table"><thead><tr><th>তারিখ</th><th>গ্রাহক</th><th>সেবা</th><th>মোট টাকা</th><th>জমা</th><th>বকেয়া</th><th>অবস্থা</th></tr></thead><tbody>${rows.length ? rows.map((x) => `<tr><td>${esc(formatDate(x.date))}</td><td>${esc(x.person)}</td><td>${esc(x.kind)}</td><td>${money(x.total)}</td><td>${money(x.paid)}</td><td class="amount">${money(due(x))}</td><td><span class="status unpaid">Unpaid</span></td></tr>`).join("") : `<tr><td colspan="7" class="empty">কোনো বকেয়া নেই</td></tr>`}</tbody></table></div>`;
   }
   function renderAccounts() {
-    return `<div class="page-heading"><div><h2>আয় ও ব্যয়</h2><p>অতিরিক্ত আয় বা ব্যয়ের হিসাব লিখে রাখুন</p></div></div><div class="form-card"><h3>নতুন হিসাব যোগ করুন</h3><form id="accountForm"><div class="form-grid"><div class="field"><label>তারিখ *</label><input type="date" name="date" value="${today()}" required></div><div class="field"><label>ধরন *</label><select name="type" required><option value="">নির্বাচন করুন</option><option value="income">আয়</option><option value="expense">ব্যয়</option></select></div><div class="field"><label>খাত *</label><input name="category" required placeholder="যেমন: ফটোকপি / বিদ্যুৎ বিল"></div><div class="field"><label>টাকার পরিমাণ *</label><input name="amount" type="number" min="1" required></div><div class="field"><label>মন্তব্য</label><input name="note"></div></div><div class="form-actions"><button class="btn btn-primary">হিসাব সংরক্ষণ</button></div></form></div><div class="table-wrap"><table class="data-table"><thead><tr><th>তারিখ</th><th>ধরন</th><th>খাত</th><th>পরিমাণ</th><th>মন্তব্য</th><th>অ্যাকশন</th></tr></thead><tbody>${
+    return `<div class="page-heading"><div><h2>আয় ও ব্যয়</h2><p>অতিরিক্ত আয় বা ব্যয়ের হিসাব লিখে রাখুন</p></div></div><div class="form-card"><h3>নতুন হিসাব যোগ করুন</h3><form id="accountForm"><div class="form-grid"><div class="field"><label>তারিখ *</label><input type="date" lang="en-GB" name="date" value="${today()}" required></div><div class="field"><label>ধরন *</label><select name="type" required><option value="">নির্বাচন করুন</option><option value="income">আয়</option><option value="expense">ব্যয়</option></select></div><div class="field"><label>খাত *</label><input name="category" required placeholder="যেমন: ফটোকপি / বিদ্যুৎ বিল"></div><div class="field"><label>টাকার পরিমাণ *</label><input name="amount" type="number" min="1" required></div><div class="field"><label>মন্তব্য</label><input name="note"></div></div><div class="form-actions"><button class="btn btn-primary">হিসাব সংরক্ষণ</button></div></form></div><div class="table-wrap"><table class="data-table"><thead><tr><th>তারিখ</th><th>ধরন</th><th>খাত</th><th>পরিমাণ</th><th>মন্তব্য</th><th>অ্যাকশন</th></tr></thead><tbody>${
       accounts.length
         ? accounts
             .slice()
@@ -330,7 +329,7 @@ window.MDC_AUTH_READY.then((authenticated) => {
     }</tbody></table></div>`;
   }
   function renderReports() {
-    return `<div class="page-heading"><div><h2>রিপোর্ট</h2><p>নির্বাচিত তারিখের কাজ ও আর্থিক সারসংক্ষেপ</p></div></div><div class="toolbar no-print"><label>তারিখ নির্বাচন করুন</label><input id="reportDate" type="date" value="${today()}"><button class="btn btn-light" id="reportPrint">প্রিন্ট রিপোর্ট</button></div><div id="reportOutput"></div>`;
+    return `<div class="page-heading"><div><h2>রিপোর্ট</h2><p>নির্বাচিত তারিখের কাজ ও আর্থিক সারসংক্ষেপ</p></div></div><div class="toolbar no-print"><label>তারিখ নির্বাচন করুন</label><input id="reportDate" type="date" lang="en-GB" value="${today()}"><button class="btn btn-light" id="reportPrint">প্রিন্ট রিপোর্ট</button></div><div id="reportOutput"></div>`;
   }
   function reportContent(date) {
     const rows = allWork().filter((x) => x.date === date);
@@ -376,10 +375,11 @@ window.MDC_AUTH_READY.then((authenticated) => {
     form.onsubmit = async (e) => {
       e.preventDefault();
       const fd = new FormData(form),
-        dob = makeDob();
+        dob = fd.get("dob");
       if (
         !dob ||
-        isNaN(new Date(`${dob}T00:00:00`)) ||
+        !/^\d{4}-\d{2}-\d{2}$/.test(dob) ||
+        (() => { const parsed = new Date(`${dob}T00:00:00`); return Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== dob; })() ||
         new Date(`${dob}T00:00:00`) > new Date(`${today()}T00:00:00`)
       ) {
         toast("সঠিক জন্ম তারিখ দিন");
@@ -462,19 +462,6 @@ window.MDC_AUTH_READY.then((authenticated) => {
     if (universalResults === null) { toast("আগে ইউনিভার্সাল সার্চ করুন"); return; }
     printBirthRows(universalResults, "ইউনিভার্সাল সার্চের ফলাফল");
   }
-  function makeDob() {
-    const d = $("#dobDay")?.value.padStart(2, "0"),
-      m = $("#dobMonth")?.value.padStart(2, "0"),
-      y = $("#dobYear")?.value;
-    if (!d || !m || !y || y.length !== 4) return "";
-    const iso = `${y}-${m}-${d}`,
-      dt = new Date(`${iso}T00:00:00`);
-    return dt.getFullYear() == Number(y) &&
-      dt.getMonth() + 1 == Number(m) &&
-      dt.getDate() == Number(d)
-      ? iso
-      : "";
-  }
   function filterBirth() {
     const q = $("#birthSearch").value.toLowerCase(),
       date = $("#birthDateFilter").value;
@@ -509,28 +496,21 @@ window.MDC_AUTH_READY.then((authenticated) => {
   }
   function bindCustomers() {
     const input = $("#customerSearch");
-    const modal = $("#customerHistoryModal");
-    const close = () => modal?.classList.add("hidden");
-    const showHistory = (key) => {
-      const customer = customerGroups().find(x => x.key === key);
-      if (!customer) return;
-      $("#customerHistoryTitle").textContent = `${customer.name} — কাজের ইতিহাস`;
-      $("#customerHistoryMeta").textContent = `মোবাইল: ${customer.mobile || "নেই"} | মোট কাজ: ${customer.count}টি`;
-      $("#customerHistoryBody").innerHTML = customerHistoryRows(customer);
-      modal.classList.remove("hidden");
+    input.oninput = () => {
+      const q = input.value.toLowerCase();
+      $("#customerBody").innerHTML = customerRows(customerGroups().filter((x) => `${x.name} ${x.mobile}`.toLowerCase().includes(q)));
     };
-    const renderFiltered = () => {
-      const q = input.value.toLowerCase().trim();
-      $("#customerBody").innerHTML = customerRows(customerGroups().filter(x => `${x.name} ${x.mobile}`.toLowerCase().includes(q)));
-    };
-    input.oninput = renderFiltered;
-    $("#customerBody").addEventListener("click", e => {
-      const button = e.target.closest("[data-customer-key]");
-      if (button) showHistory(button.dataset.customerKey);
+    $("#customerBody").addEventListener("click", (event) => {
+      const button = event.target.closest("[data-customer-key]");
+      if (button) openCustomerHistory(decodeURIComponent(button.dataset.customerKey));
     });
+    const modal = $("#customerHistoryModal");
+    const close = () => { modal.classList.remove("open"); modal.setAttribute("aria-hidden", "true"); document.body.classList.remove("customer-history-open"); };
     $("#customerHistoryClose").onclick = close;
-    modal.addEventListener("click", e => { if (e.target === modal) close(); });
-    document.addEventListener("keydown", e => { if (e.key === "Escape") close(); }, { once: false });
+    modal.addEventListener("click", (event) => { if (event.target === modal) close(); });
+    document.addEventListener("keydown", function closeHistoryOnEscape(event) {
+      if (event.key === "Escape" && modal.classList.contains("open")) { close(); document.removeEventListener("keydown", closeHistoryOnEscape); }
+    });
   }
   function bindReport() {
     const update = () =>
