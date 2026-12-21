@@ -1,4 +1,4 @@
-const CACHE_NAME = "mdc-v18-supabase-data";
+const CACHE_NAME = "mdc-v19-customer-date-fix";
 const FILES = ["./", "./index.html", "./dashboard.html", "./manifest.json", "./css/style.css", "./css/public.css", "./js/app.js", "./js/data-store.js", "./js/public.js", "./js/supabase-client.js", "./js/public-auth.js", "./js/dashboard-auth.js", "./js/dashboard-profile.js"];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(FILES)));
