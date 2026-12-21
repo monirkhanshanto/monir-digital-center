@@ -16,13 +16,6 @@
   const params = new URLSearchParams(location.search);
   if (params.get("login") === "1") open();
   if (!form) return;
-  // Keep the password field read-only until the user deliberately selects it.
-  // This discourages silent page-load autofill while retaining the browser's
-  // current-password hint so Google Password Manager can offer saved credentials.
-  const passwordField = document.getElementById("loginPassword");
-  const enablePasswordEntry = () => passwordField?.removeAttribute("readonly");
-  passwordField?.addEventListener("pointerdown", enablePasswordEntry, { once: true });
-  passwordField?.addEventListener("focus", enablePasswordEntry, { once: true });
   form.addEventListener("submit", async e => {
     e.preventDefault();
     error.textContent = "";
