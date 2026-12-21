@@ -112,3 +112,6 @@ body{font-size:16px}
   .brand b{font-size:17px}
   .service-card h3{font-size:16px}
 }
+
+/* Ensure the public login password field remains directly editable. */
+.mdc-login-card #loginPassword{display:block!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;user-select:text!important;-webkit-user-select:text!important;color:#17365d!important;background:#fff!important;position:relative;z-index:2;}
