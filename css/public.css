@@ -115,3 +115,15 @@ body{font-size:16px}
 
 /* Ensure the public login password field remains directly editable. */
 .mdc-login-card #loginPassword{display:block!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;user-select:text!important;-webkit-user-select:text!important;color:#17365d!important;background:#fff!important;position:relative;z-index:2;}
+
+
+/* Password visibility control in the existing login form */
+.mdc-password-field{position:relative;width:100%}
+.mdc-login-card .mdc-password-field input{width:100%;padding-right:52px}
+.mdc-password-toggle{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:36px;height:36px;display:grid;place-items:center;border:0;border-radius:8px;background:transparent;color:#345577;cursor:pointer;z-index:3}
+.mdc-password-toggle:hover{background:#edf5ff;color:#0756b8}
+.mdc-password-toggle svg{width:21px;height:21px;display:block}
+.mdc-password-toggle .eye-hide{display:none}
+.mdc-password-toggle[aria-pressed="true"] .eye-show{display:none}
+.mdc-password-toggle[aria-pressed="true"] .eye-hide{display:block}
+.mdc-password-toggle:focus-visible{outline:2px solid #0875f5;outline-offset:2px}
