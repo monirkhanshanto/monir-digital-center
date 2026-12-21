@@ -312,7 +312,33 @@ window.MDC_AUTH_READY.then((authenticated) => {
   function renderDues() {
     const rows = allWork().filter((x) => due(x) > 0);
     const total = rows.reduce((s, x) => s + due(x), 0);
-    return `<div class="page-heading"><div><h2>বকেয়া ও পেমেন্ট</h2><p>জন্ম নিবন্ধন ও অন্যান্য কাজের পেমেন্ট অবস্থা</p></div><button class="btn btn-light" onclick="window.print()">প্রিন্ট</button></div><div class="stats-grid"><div class="stat-card"><small>মোট বকেয়া</small><strong>${money(total)}</strong></div><div class="stat-card"><small>বকেয়া কাজের সংখ্যা</small><strong>${rows.length}</strong></div><div class="stat-card"><small>Paid কাজ</small><strong>${allWork().filter((x) => status(x) === "Paid").length}</strong></div><div class="stat-card"><small>Unpaid কাজ</small><strong>${rows.length}</strong></div></div><div class="table-wrap"><table class="data-table"><thead><tr><th>তারিখ</th><th>গ্রাহক</th><th>সেবা</th><th>মোট টাকা</th><th>জমা</th><th>বকেয়া</th><th>অবস্থা</th></tr></thead><tbody>${rows.length ? rows.map((x) => `<tr><td>${esc(formatDate(x.date))}</td><td>${esc(x.person)}</td><td>${esc(x.kind)}</td><td>${money(x.total)}</td><td>${money(x.paid)}</td><td class="amount">${money(due(x))}</td><td><span class="status unpaid">Unpaid</span></td></tr>`).join("") : `<tr><td colspan="7" class="empty">কোনো বকেয়া নেই</td></tr>`}</tbody></table></div>`;
+    return `<div class="page-heading"><div><h2>বকেয়া ও পেমেন্ট</h2><p>জন্ম নিবন্ধন ও অন্যান্য কাজের পেমেন্ট অবস্থা</p></div><button class="btn btn-light" onclick="window.print()">প্রিন্ট</button></div><div class="stats-grid"><div class="stat-card"><small>মোট বকেয়া</small><strong>${money(total)}</strong></div><div class="stat-card"><small>বকেয়া কাজের সংখ্যা</small><strong>${rows.length}</strong></div><div class="stat-card"><small>Paid কাজ</small><strong>${allWork().filter((x) => status(x) === "Paid").length}</strong></div><div class="stat-card"><small>Unpaid কাজ</small><strong>${rows.length}</strong></div></div><div class="toolbar no-print"><input id="duesSearch" type="search" placeholder="গ্রাহকের নাম বা মোবাইল দিয়ে খুঁজুন" aria-label="বকেয়া তালিকা খুঁজুন"></div><div class="table-wrap"><table class="data-table"><thead><tr><th>তারিখ</th><th>গ্রাহক</th><th>সেবা</th><th>মোট টাকা</th><th>জমা</th><th>বকেয়া</th><th>অবস্থা</th></tr></thead><tbody id="duesBody">${rows.length ? rows.map((x) => `<tr><td>${esc(formatDate(x.date))}</td><td><button type="button" class="customer-name-link" data-due-customer="${esc(encodeURIComponent(String(x.person || "").trim().toLowerCase()))}">${esc(x.person)}</button></td><td>${esc(x.kind)}</td><td>${money(x.total)}</td><td>${money(x.paid)}</td><td class="amount">${money(due(x))}</td><td><span class="status unpaid">Unpaid</span></td></tr>`).join("") : `<tr><td colspan="7" class="empty">কোনো বকেয়া নেই</td></tr>`}</tbody></table></div><div id="dueCustomerModal" class="customer-history-modal" aria-hidden="true"><section class="customer-history-dialog" role="dialog" aria-modal="true" aria-labelledby="dueCustomerTitle"><div class="customer-history-head"><div><h2 id="dueCustomerTitle">গ্রাহকের সকল বকেয়া</h2><p id="dueCustomerMeta"></p></div><button type="button" class="customer-history-close" id="dueCustomerClose" aria-label="বন্ধ করুন">×</button></div><div class="table-wrap"><table class="data-table"><thead><tr><th>তারিখ</th><th>কাজ / সেবা</th><th>মোট টাকা</th><th>জমা</th><th>বকেয়া</th></tr></thead><tbody id="dueCustomerBody"></tbody></table></div></section></div>`;
+  }
+  function bindDues() {
+    const allDueRows = allWork().filter((x) => due(x) > 0);
+    const body = $("#duesBody");
+    const search = $("#duesSearch");
+    const rowHtml = (rows) => rows.length ? rows.map((x) => `<tr><td>${esc(formatDate(x.date))}</td><td><button type="button" class="customer-name-link" data-due-customer="${esc(encodeURIComponent(String(x.person || "").trim().toLowerCase()))}">${esc(x.person)}</button></td><td>${esc(x.kind)}</td><td>${money(x.total)}</td><td>${money(x.paid)}</td><td class="amount">${money(due(x))}</td><td><span class="status unpaid">Unpaid</span></td></tr>`).join("") : `<tr><td colspan="7" class="empty">কোনো বকেয়া পাওয়া যায়নি</td></tr>`;
+    search.oninput = () => {
+      const q = search.value.trim().toLocaleLowerCase();
+      body.innerHTML = rowHtml(allDueRows.filter((x) => `${x.person} ${x.mobile || ""}`.toLocaleLowerCase().includes(q)));
+    };
+    const modal = $("#dueCustomerModal");
+    body.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-due-customer]");
+      if (!button) return;
+      const key = decodeURIComponent(button.dataset.dueCustomer);
+      const matching = allDueRows.filter((x) => String(x.person || "").trim().toLocaleLowerCase() === key).sort((a,b) => String(b.date || "").localeCompare(String(a.date || "")));
+      if (!matching.length) return;
+      $("#dueCustomerTitle").textContent = matching[0].person || "গ্রাহকের সকল বকেয়া";
+      $("#dueCustomerMeta").textContent = `মোট বকেয়া কাজ: ${matching.length}টি · সর্বমোট বকেয়া: ${money(matching.reduce((sum,x)=>sum+due(x),0))}`;
+      $("#dueCustomerBody").innerHTML = matching.map((x) => `<tr><td>${esc(formatDate(x.date))}</td><td>${esc(x.kind)}</td><td>${money(x.total)}</td><td>${money(x.paid)}</td><td class="amount">${money(due(x))}</td></tr>`).join("");
+      modal.classList.add("open"); modal.setAttribute("aria-hidden","false"); document.body.classList.add("customer-history-open");
+    });
+    const close = () => { modal.classList.remove("open"); modal.setAttribute("aria-hidden","true"); document.body.classList.remove("customer-history-open"); };
+    $("#dueCustomerClose").onclick = close;
+    modal.addEventListener("click",(event)=>{if(event.target===modal) close();});
+    document.addEventListener("keydown",function closeDueOnEscape(event){if(event.key==="Escape"&&modal.classList.contains("open")){close();document.removeEventListener("keydown",closeDueOnEscape);}});
   }
   function renderAccounts() {
     return `<div class="page-heading"><div><h2>আয় ও ব্যয়</h2><p>অতিরিক্ত আয় বা ব্যয়ের হিসাব লিখে রাখুন</p></div></div><div class="form-card"><h3>নতুন হিসাব যোগ করুন</h3><form id="accountForm"><div class="form-grid"><div class="field"><label>তারিখ *</label><input type="date" lang="en-GB" name="date" value="${today()}" required></div><div class="field"><label>ধরন *</label><select name="type" required><option value="">নির্বাচন করুন</option><option value="income">আয়</option><option value="expense">ব্যয়</option></select></div><div class="field"><label>খাত *</label><input name="category" required placeholder="যেমন: ফটোকপি / বিদ্যুৎ বিল"></div><div class="field"><label>টাকার পরিমাণ *</label><input name="amount" type="number" min="1" required></div><div class="field"><label>মন্তব্য</label><input name="note"></div></div><div class="form-actions"><button class="btn btn-primary">হিসাব সংরক্ষণ</button></div></form></div><div class="table-wrap"><table class="data-table"><thead><tr><th>তারিখ</th><th>ধরন</th><th>খাত</th><th>পরিমাণ</th><th>মন্তব্য</th><th>অ্যাকশন</th></tr></thead><tbody>${
@@ -362,6 +388,7 @@ window.MDC_AUTH_READY.then((authenticated) => {
     if (page === "dashboard") bindDashboard();
     if (page === "birth") bindBirth();
     if (page === "customers") bindCustomers();
+    if (page === "dues") bindDues();
     if (page === "reports") bindReport();
     if (page === "settings") bindSettings();
     translateDashboard();
