@@ -307,7 +307,7 @@ window.MDC_AUTH_READY.then((authenticated) => {
   }
   function renderOrders() {
     const rows = orderRows();
-    return `${orderForm(editingOrder || {})}<div class="page-heading"><h2>কাজের তালিকা</h2></div><div class="table-wrap"><table class="data-table"><thead><tr><th>তারিখ</th><th>গ্রাহক</th><th>মোবাইল</th><th>সেবা</th><th>মোট</th><th>জমা</th><th>বকেয়া</th><th>অবস্থা</th><th>অ্যাকশন</th></tr></thead><tbody>${rows.length ? rows.map((x) => `<tr><td>${esc(formatDate(x.date))}</td><td>${esc(x.name)}</td><td>${esc(x.mobile)}</td><td>${esc(x.service)}</td><td>${money(x.total)}</td><td>${money(x.paid)}</td><td>${money(due(x))}</td><td><span class="status ${status(x) === "Paid" ? "paid" : "unpaid"}">${status(x)}</span></td><td><button class="btn btn-light btn-sm" data-edit-order="${x.id}">এডিট</button> <button class="btn btn-danger btn-sm" data-del-order="${x.id}">মুছুন</button></td></tr>`).join("") : `<tr><td colspan="9" class="empty">কোনো কাজ যোগ করা হয়নি</td></tr>`}</tbody></table></div>`;
+    return `${orderForm(editingOrder || {})}<div class="page-heading"><h2>কাজের তালিকা</h2></div><div class="toolbar no-print"><input id="orderListSearch" type="search" placeholder="গ্রাহকের নাম, মোবাইল বা সেবা দিয়ে খুঁজুন" aria-label="নতুন কাজের তালিকা খুঁজুন"></div><div class="table-wrap"><table class="data-table"><thead><tr><th>তারিখ</th><th>গ্রাহক</th><th>মোবাইল</th><th>সেবা</th><th>মোট</th><th>জমা</th><th>বকেয়া</th><th>অবস্থা</th><th>অ্যাকশন</th></tr></thead><tbody id="orderListBody">${rows.length ? rows.map((x) => `<tr><td>${esc(formatDate(x.date))}</td><td>${esc(x.name)}</td><td>${esc(x.mobile)}</td><td>${esc(x.service)}</td><td>${money(x.total)}</td><td>${money(x.paid)}</td><td>${money(due(x))}</td><td><span class="status ${status(x) === "Paid" ? "paid" : "unpaid"}">${status(x)}</span></td><td><button class="btn btn-light btn-sm" data-edit-order="${x.id}">এডিট</button> <button class="btn btn-danger btn-sm" data-del-order="${x.id}">মুছুন</button></td></tr>`).join("") : `<tr><td colspan="9" class="empty">কোনো কাজ যোগ করা হয়নি</td></tr>`}</tbody></table></div>`;
   }
   function renderDues() {
     const rows = allWork().filter((x) => due(x) > 0);
@@ -341,7 +341,7 @@ window.MDC_AUTH_READY.then((authenticated) => {
     document.addEventListener("keydown",function closeDueOnEscape(event){if(event.key==="Escape"&&modal.classList.contains("open")){close();document.removeEventListener("keydown",closeDueOnEscape);}});
   }
   function renderAccounts() {
-    return `<div class="page-heading"><div><h2>আয় ও ব্যয়</h2><p>অতিরিক্ত আয় বা ব্যয়ের হিসাব লিখে রাখুন</p></div></div><div class="form-card"><h3>নতুন হিসাব যোগ করুন</h3><form id="accountForm"><div class="form-grid"><div class="field"><label>তারিখ *</label><input type="date" lang="en-GB" name="date" value="${today()}" required></div><div class="field"><label>ধরন *</label><select name="type" required><option value="">নির্বাচন করুন</option><option value="income">আয়</option><option value="expense">ব্যয়</option></select></div><div class="field"><label>খাত *</label><input name="category" required placeholder="যেমন: ফটোকপি / বিদ্যুৎ বিল"></div><div class="field"><label>টাকার পরিমাণ *</label><input name="amount" type="number" min="1" required></div><div class="field"><label>মন্তব্য</label><input name="note"></div></div><div class="form-actions"><button class="btn btn-primary">হিসাব সংরক্ষণ</button></div></form></div><div class="table-wrap"><table class="data-table"><thead><tr><th>তারিখ</th><th>ধরন</th><th>খাত</th><th>পরিমাণ</th><th>মন্তব্য</th><th>অ্যাকশন</th></tr></thead><tbody>${
+    return `<div class="page-heading"><div><h2>আয় ও ব্যয়</h2><p>অতিরিক্ত আয় বা ব্যয়ের হিসাব লিখে রাখুন</p></div></div><div class="form-card"><h3>নতুন হিসাব যোগ করুন</h3><form id="accountForm"><div class="form-grid"><div class="field"><label>তারিখ *</label><input type="date" lang="en-GB" name="date" value="${today()}" required></div><div class="field"><label>ধরন *</label><select name="type" required><option value="">নির্বাচন করুন</option><option value="income">আয়</option><option value="expense">ব্যয়</option></select></div><div class="field"><label>খাত *</label><input name="category" required placeholder="যেমন: ফটোকপি / বিদ্যুৎ বিল"></div><div class="field"><label>টাকার পরিমাণ *</label><input name="amount" type="number" min="1" required></div><div class="field"><label>মন্তব্য</label><input name="note"></div></div><div class="form-actions"><button class="btn btn-primary">হিসাব সংরক্ষণ</button></div></form></div><div class="toolbar no-print"><input id="accountListSearch" type="search" placeholder="তারিখ, ধরন, খাত বা মন্তব্য দিয়ে খুঁজুন" aria-label="আয় ও ব্যয়ের তালিকা খুঁজুন"></div><div class="table-wrap"><table class="data-table"><thead><tr><th>তারিখ</th><th>ধরন</th><th>খাত</th><th>পরিমাণ</th><th>মন্তব্য</th><th>অ্যাকশন</th></tr></thead><tbody id="accountListBody">${
       accounts.length
         ? accounts
             .slice()
@@ -351,7 +351,7 @@ window.MDC_AUTH_READY.then((authenticated) => {
                 `<tr><td>${esc(formatDate(x.date))}</td><td>${x.type === "income" ? "আয়" : "ব্যয়"}</td><td>${esc(x.category)}</td><td>${money(x.amount)}</td><td>${esc(x.note)}</td><td><button class="btn btn-danger btn-sm" data-del-account="${x.id}">মুছুন</button></td></tr>`,
             )
             .join("")
-        : `<tr><td colspan="6" class="empty">কোনো হিসাব নেই</td></tr>`
+        : `<tr><td colspan="6" class="empty">কোনো হিসাব পাওয়া যায়নি</td></tr>`
     }</tbody></table></div>`;
   }
   function dailyIncomeRows() {
@@ -409,6 +409,27 @@ window.MDC_AUTH_READY.then((authenticated) => {
   function renderSettings() {
     return `<div class="page-heading"><div><h2>সেটিংস</h2><p>অ্যাপ সম্পর্কিত তথ্য</p></div></div><div class="panel"><h3>ডেটা সংরক্ষণ</h3><p>জন্ম নিবন্ধন, অর্ডার, আয়-ব্যয় ও সেবার তথ্য Supabase Database-এ সংরক্ষিত হয় এবং অনুমোদিত অ্যাকাউন্টে সিঙ্ক হয়। নিয়মিত JSON ব্যাকআপ ডাউনলোড করে নিরাপদ স্থানে রাখুন।</p><button class="btn btn-light" id="exportData">ডেটা ব্যাকআপ ডাউনলোড</button><label class="btn btn-light" for="importData" style="display:inline-block;margin-left:8px">ব্যাকআপ ফিরিয়ে আনুন</label><input id="importData" type="file" accept="application/json" class="hidden"></div>`;
   }
+  function bindListSearch(inputId, bodyId) {
+    const input = $("#" + inputId), body = $("#" + bodyId);
+    if (!input || !body) return;
+    input.addEventListener("input", () => {
+      const query = input.value.trim().toLocaleLowerCase();
+      [...body.querySelectorAll("tr")].forEach(row => {
+        if (row.querySelector(".empty")) return;
+        row.hidden = !row.textContent.toLocaleLowerCase().includes(query);
+      });
+      const visible = [...body.querySelectorAll("tr")].filter(row => !row.querySelector(".empty") && !row.hidden).length;
+      let empty = body.querySelector(".search-empty");
+      if (!visible && query) {
+        if (!empty) {
+          empty = document.createElement("tr");
+          empty.className = "search-empty";
+          empty.innerHTML = '<td colspan="9" class="empty">কোনো তথ্য পাওয়া যায়নি</td>';
+          body.appendChild(empty);
+        }
+      } else if (empty) empty.remove();
+    });
+  }
   function render() {
     nav();
     const workspace = document.querySelector(".workspace");
@@ -427,6 +448,8 @@ window.MDC_AUTH_READY.then((authenticated) => {
     };
     content.innerHTML = (views[page] || renderDashboard)();
     if (page === "dashboard") bindDashboard();
+    if (page === "orders") bindListSearch("orderListSearch", "orderListBody");
+    if (page === "accounts") bindListSearch("accountListSearch", "accountListBody");
     if (page === "birth") bindBirth();
     if (page === "customers") bindCustomers();
     if (page === "dues") bindDues();
