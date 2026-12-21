@@ -424,7 +424,8 @@ window.MDC_AUTH_READY.then((authenticated) => {
         if (!empty) {
           empty = document.createElement("tr");
           empty.className = "search-empty";
-          empty.innerHTML = '<td colspan="9" class="empty">কোনো তথ্য পাওয়া যায়নি</td>';
+          const columns = body.closest("table")?.querySelectorAll("thead th").length || 1;
+          empty.innerHTML = `<td colspan="${columns}" class="empty">কোনো তথ্য পাওয়া যায়নি</td>`;
           body.appendChild(empty);
         }
       } else if (empty) empty.remove();
