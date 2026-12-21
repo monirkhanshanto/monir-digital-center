@@ -386,8 +386,12 @@ window.MDC_AUTH_READY.then((authenticated) => {
       if (dobMatch) {
         const [, dd, mm, yyyy] = dobMatch;
         const candidate = `${yyyy}-${mm}-${dd}`;
-        const parsed = new Date(`${candidate}T00:00:00`);
-        if (!Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === candidate && candidate <= today()) dob = candidate;
+        const parsed = new Date(Number(yyyy), Number(mm) - 1, Number(dd));
+        const isValidCalendarDate =
+          parsed.getFullYear() === Number(yyyy) &&
+          parsed.getMonth() === Number(mm) - 1 &&
+          parsed.getDate() === Number(dd);
+        if (isValidCalendarDate && candidate <= today()) dob = candidate;
       }
       if (!dob) {
         toast("জন্ম তারিখ DD/MM/YYYY ফরম্যাটে সঠিকভাবে লিখুন (যেমন 25/03/2001)");
