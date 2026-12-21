@@ -354,8 +354,30 @@ window.MDC_AUTH_READY.then((authenticated) => {
         : `<tr><td colspan="6" class="empty">কোনো হিসাব নেই</td></tr>`
     }</tbody></table></div>`;
   }
+  function dailyIncomeRows() {
+    const dates = new Set([
+      ...birthRows().map((x) => x.date),
+      ...orderRows().map((x) => x.date),
+      ...accounts.filter((x) => x.type === "income").map((x) => x.date),
+    ].filter(Boolean));
+    return [...dates].map((date) => {
+      const birthIncome = birthRows()
+        .filter((x) => x.date === date)
+        .reduce((sum, x) => sum + Number(x.total || 0) - Number(x.fee || 0), 0);
+      const otherIncome = orderRows()
+        .filter((x) => x.date === date)
+        .reduce((sum, x) => sum + Number(x.paid || 0), 0)
+        + accounts.filter((x) => x.date === date && x.type === "income")
+          .reduce((sum, x) => sum + Number(x.amount || 0), 0);
+      return { date, birthIncome, otherIncome, total: birthIncome + otherIncome };
+    }).filter((x) => x.total > 0).sort((a, b) => a.date.localeCompare(b.date));
+  }
+  function dailyIncomeTable(selectedDate = "") {
+    const rows = dailyIncomeRows().filter((x) => !selectedDate || x.date === selectedDate);
+    return `<div class="table-wrap"><table class="data-table"><thead><tr><th>ক্রম</th><th>তারিখ</th><th>জন্ম নিবন্ধন</th><th>অন্যান্য কাজ</th><th>মোট আয়</th></tr></thead><tbody>${rows.length ? rows.map((x, i) => `<tr><td>${i + 1}</td><td>${esc(formatDate(x.date))}</td><td>${money(x.birthIncome)}</td><td>${money(x.otherIncome)}</td><td><strong>${money(x.total)}</strong></td></tr>`).join("") : `<tr><td colspan="5" class="empty">${selectedDate ? "এই তারিখে কোনো আয় পাওয়া যায়নি" : "এখনো কোনো আয় পাওয়া যায়নি"}</td></tr>`}</tbody></table></div>`;
+  }
   function renderReports() {
-    return `<div class="page-heading"><div><h2>রিপোর্ট</h2><p>নির্বাচিত তারিখের কাজ ও আর্থিক সারসংক্ষেপ</p></div></div><div class="toolbar no-print"><label>তারিখ নির্বাচন করুন</label><input id="reportDate" type="date" lang="en-GB" value="${today()}"><button class="btn btn-light" id="reportPrint">প্রিন্ট রিপোর্ট</button></div><div id="reportOutput"></div>`;
+    return `<div class="page-heading"><div><h2>রিপোর্ট</h2><p>নির্বাচিত তারিখের কাজ ও আর্থিক সারসংক্ষেপ</p></div></div><div class="panel" style="margin-bottom:18px"><h3>তারিখ অনুযায়ী দৈনিক আয়ের তালিকা</h3><p class="subtle">যে তারিখে আয় হয়েছে, শুধু সেই তারিখগুলো ধারাবাহিকভাবে দেখানো হবে।</p><div class="toolbar no-print"><label for="incomeDateSearch">নির্দিষ্ট তারিখ খুঁজুন</label><input id="incomeDateSearch" type="date" lang="en-GB"><button class="btn btn-light" id="incomeDateClear" type="button">সব তারিখ</button></div><div id="dailyIncomeOutput"></div></div><div class="toolbar no-print"><label>তারিখ নির্বাচন করুন</label><input id="reportDate" type="date" lang="en-GB" value="${today()}"><button class="btn btn-light" id="reportPrint">প্রিন্ট রিপোর্ট</button></div><div id="reportOutput"></div>`;
   }
   function reportContent(date) {
     const rows = allWork().filter((x) => x.date === date);
@@ -556,9 +578,18 @@ window.MDC_AUTH_READY.then((authenticated) => {
       ($("#reportOutput").innerHTML = reportContent(
         $("#reportDate").value || today(),
       ));
+    const updateDailyIncome = () => {
+      $("#dailyIncomeOutput").innerHTML = dailyIncomeTable($("#incomeDateSearch").value);
+    };
     $("#reportDate").onchange = update;
     $("#reportPrint").onclick = () => window.print();
+    $("#incomeDateSearch").onchange = updateDailyIncome;
+    $("#incomeDateClear").onclick = () => {
+      $("#incomeDateSearch").value = "";
+      updateDailyIncome();
+    };
     update();
+    updateDailyIncome();
   }
   function bindSettings() {
     $("#exportData").onclick = async () => {
