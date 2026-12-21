@@ -48,7 +48,13 @@
       <label for="loginEmail">ইমেইল</label>
       <input id="loginEmail" name="email" type="email" autocomplete="username" required>
       <label for="loginPassword">পাসওয়ার্ড</label>
-      <input id="loginPassword" name="password" type="password" autocomplete="current-password" required>
+      <div class="mdc-password-field">
+        <input id="loginPassword" name="password" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" required>
+        <button class="mdc-password-toggle" type="button" data-toggle-password="loginPassword" aria-label="পাসওয়ার্ড দেখান" aria-pressed="false" title="পাসওয়ার্ড দেখান">
+          <svg class="eye-show" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+          <svg class="eye-hide" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 5.2A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a15 15 0 0 1-3.1 3.8M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7c1.3 0 2.5-.3 3.5-.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </button>
+      </div>
       <p id="loginError" class="mdc-login-error" role="alert"></p>
       <button class="mdc-login-submit" id="loginSubmit" type="submit">লগইন</button>
     </form>
