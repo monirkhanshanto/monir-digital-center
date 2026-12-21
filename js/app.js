@@ -373,20 +373,27 @@ window.MDC_AUTH_READY.then((authenticated) => {
       cursor.setDate(cursor.getDate() + 1);
     }
     return dates.map((date) => {
-      const birthIncome = birthRows()
-        .filter((x) => x.date === date)
-        .reduce((sum, x) => sum + Number(x.total || 0) - Number(x.fee || 0), 0);
+      const birthRecords = birthRows().filter((x) => x.date === date);
+      // Show the full amount collected/charged for birth registration, including government fees.
+      const birthIncome = birthRecords
+        .reduce((sum, x) => sum + Number(x.total || 0), 0);
+      const governmentFees = birthRecords
+        .reduce((sum, x) => sum + Number(x.fee || 0), 0);
       const otherIncome = orderRows()
         .filter((x) => x.date === date)
         .reduce((sum, x) => sum + Number(x.paid || 0), 0)
         + accounts.filter((x) => x.date === date && x.type === "income")
           .reduce((sum, x) => sum + Number(x.amount || 0), 0);
-      return { date, birthIncome, otherIncome, total: birthIncome + otherIncome };
+      const otherExpenses = accounts
+        .filter((x) => x.date === date && x.type === "expense")
+        .reduce((sum, x) => sum + Number(x.amount || 0), 0);
+      const expense = governmentFees + otherExpenses;
+      return { date, birthIncome, otherIncome, expense, total: birthIncome + otherIncome - expense };
     });
   }
   function dailyIncomeTable(selectedDate = "") {
     const rows = dailyIncomeRows().filter((x) => !selectedDate || x.date === selectedDate);
-    return `<div class="table-wrap"><table class="data-table"><thead><tr><th>ক্রম</th><th>তারিখ</th><th>জন্ম নিবন্ধন</th><th>অন্যান্য কাজ</th><th>মোট আয়</th></tr></thead><tbody>${rows.length ? rows.map((x, i) => `<tr><td>${i + 1}</td><td>${esc(formatDate(x.date))}</td><td>${x.total > 0 ? money(x.birthIncome) : "—"}</td><td>${x.total > 0 ? money(x.otherIncome) : "—"}</td><td><strong>${x.total > 0 ? money(x.total) : "বন্ধ"}</strong></td></tr>`).join("") : `<tr><td colspan="5" class="empty">${selectedDate ? "এই তারিখে কোনো আয় পাওয়া যায়নি" : "এখনো কোনো আয় পাওয়া যায়নি"}</td></tr>`}</tbody></table></div>`;
+    return `<div class="table-wrap"><table class="data-table"><thead><tr><th>ক্রম</th><th>তারিখ</th><th>জন্ম নিবন্ধন</th><th>অন্যান্য কাজ</th><th>ব্যয়</th><th>মোট আয়</th></tr></thead><tbody>${rows.length ? rows.map((x, i) => `<tr><td>${i + 1}</td><td>${esc(formatDate(x.date))}</td><td>${x.birthIncome > 0 ? money(x.birthIncome) : "—"}</td><td>${x.otherIncome > 0 ? money(x.otherIncome) : "—"}</td><td>${x.expense > 0 ? money(x.expense) : "—"}</td><td><strong>${x.birthIncome + x.otherIncome + x.expense > 0 ? money(x.total) : "বন্ধ"}</strong></td></tr>`).join("") : `<tr><td colspan="6" class="empty">${selectedDate ? "এই তারিখে কোনো আয় পাওয়া যায়নি" : "এখনো কোনো আয় পাওয়া যায়নি"}</td></tr>`}</tbody></table></div>`;
   }
   function renderReports() {
     return `<div class="page-heading"><div><h2>রিপোর্ট</h2><p>নির্বাচিত তারিখের কাজ ও আর্থিক সারসংক্ষেপ</p></div></div><div class="panel" style="margin-bottom:18px"><h3>তারিখ অনুযায়ী দৈনিক আয়ের তালিকা</h3><p class="subtle">যে তারিখে আয় হয়েছে, শুধু সেই তারিখগুলো ধারাবাহিকভাবে দেখানো হবে।</p><div class="toolbar no-print"><label for="incomeDateSearch">নির্দিষ্ট তারিখ খুঁজুন</label><input id="incomeDateSearch" type="date" lang="en-GB"><button class="btn btn-light" id="incomeDateClear" type="button">সব তারিখ</button></div><div id="dailyIncomeOutput"></div></div><div class="toolbar no-print"><label>তারিখ নির্বাচন করুন</label><input id="reportDate" type="date" lang="en-GB" value="${today()}"><button class="btn btn-light" id="reportPrint">প্রিন্ট রিপোর্ট</button></div><div id="reportOutput"></div>`;
