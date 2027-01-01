@@ -342,10 +342,10 @@ window.MDC_AUTH_READY.then((authenticated) => {
     const ledgerTotal = (type,id) => payments.filter(p => p.sourceType===type && p.sourceId===id).reduce((s,p)=>s+Number(p.amount||0),0);
     const legacyBirthPaid = birth.reduce((s,x)=>s+Math.max(0,Number(x.paid||0)-ledgerTotal("birth",x.id)),0);
     const legacyOrderPaid = workOrders.reduce((s,x)=>s+Math.max(0,Number(x.paid||0)-ledgerTotal("order",x.id)),0);
-    const birthCollected = birth.reduce((s,x)=>s+Math.max(0,Math.max(0,Number(x.paid||0)-ledgerTotal("birth",x.id))-Math.min(Math.max(0,Number(x.paid||0)-ledgerTotal("birth",x.id)),Number(x.fee||0))),0);
+    const birthCollected = legacyBirthPaid;
     const orderCollected = legacyOrderPaid;
     const ledgerCollected = ledgerInMonth.reduce((s,x)=>s+Number(x.amount||0),0);
-    const governmentFees = birth.reduce((s,x)=>s+Number(x.fee||0),0);
+    const governmentFees = birth.reduce((s,x)=>s+Math.min(Number(x.fee||0),Number(x.paid||0)),0);
     const birthEarned = birth.reduce((s,x)=>s+Math.max(0,Number(x.total||0)-Number(x.fee||0)),0);
     const orderEarned = workOrders.reduce((s,x)=>s+Number(x.total||0),0);
     const dueAmount = [...birth,...workOrders].reduce((s,x)=>s+due(x),0);
