@@ -330,15 +330,46 @@ window.MDC_AUTH_READY.then((authenticated) => {
         : `<tr><td colspan="6" class="empty">কোনো হিসাব নেই</td></tr>`
     }</tbody></table></div>`;
   }
+  function monthlyFinancials(monthKey) {
+    const inMonth = (x) => String(x.date || "").slice(0, 7) === monthKey;
+    const birth = birthRows().filter(inMonth);
+    const workOrders = orderRows().filter(inMonth);
+    const extraIncome = accounts.filter(x => inMonth(x) && x.type === "income").reduce((s,x)=>s+Number(x.amount||0),0);
+    const expenses = accounts.filter(x => inMonth(x) && x.type === "expense").reduce((s,x)=>s+Number(x.amount||0),0);
+    const birthCollected = birth.reduce((s,x)=>s+Number(x.paid||0),0);
+    const orderCollected = workOrders.reduce((s,x)=>s+Number(x.paid||0),0);
+    const birthEarned = birth.reduce((s,x)=>s+Math.max(0,Number(x.total||0)-Number(x.fee||0)),0);
+    const orderEarned = workOrders.reduce((s,x)=>s+Number(x.total||0),0);
+    const dueAmount = [...birth,...workOrders].reduce((s,x)=>s+due(x),0);
+    const cashIncome = birthCollected + orderCollected + extraIncome;
+    const accrualIncome = birthEarned + orderEarned + extraIncome;
+    return { jobs:birth.length+workOrders.length, cashIncome, accrualIncome, expenses, cashProfit:cashIncome-expenses, accrualProfit:accrualIncome-expenses, due:dueAmount, extraIncome, birthCollected, orderCollected };
+  }
+  function annualFinancials(year) {
+    return Array.from({length:12},(_,i)=>{
+      const monthKey = year + "-" + String(i+1).padStart(2,"0");
+      return {monthKey, monthName:new Date(year,i,1).toLocaleDateString("bn-BD",{month:"long"}), ...monthlyFinancials(monthKey)};
+    });
+  }
   function renderReports() {
-    return `<div class="page-heading"><div><h2>রিপোর্ট</h2><p>নির্বাচিত তারিখের কাজ ও আর্থিক সারসংক্ষেপ</p></div></div><div class="toolbar no-print"><label>তারিখ নির্বাচন করুন</label><input id="reportDate" type="date" value="${today()}"><button class="btn btn-light" id="reportPrint">প্রিন্ট রিপোর্ট</button></div><div id="reportOutput"></div>`;
+    const year = Number(today().slice(0,4));
+    return `<div class="page-heading"><div><h2>রিপোর্ট</h2><p>দৈনিক, মাসিক ও বার্ষিক আয়-ব্যয়ের সারসংক্ষেপ</p></div></div>
+      <div class="form-card no-print"><div class="toolbar"><label for="reportYear">বছর নির্বাচন</label><select id="reportYear">${Array.from({length:8},(_,i)=>year-i).map(y=>`<option value="${y}">${y}</option>`).join("")}</select><button class="btn btn-light" id="annualCsv">Excel রিপোর্ট ডাউনলোড</button><button class="btn btn-light" id="annualPrint">বার্ষিক রিপোর্ট প্রিন্ট</button></div></div>
+      <div id="annualReportOutput"></div>
+      <div class="panel no-print"><h3>দৈনিক রিপোর্ট</h3><div class="toolbar"><label for="reportDate">তারিখ নির্বাচন করুন</label><input id="reportDate" type="date" value="${today()}"><button class="btn btn-light" id="reportPrint">প্রিন্ট রিপোর্ট</button></div></div><div id="reportOutput"></div>`;
+  }
+  function annualReportContent(year) {
+    const rows = annualFinancials(year);
+    const total = rows.reduce((a,x)=>({jobs:a.jobs+x.jobs,cashIncome:a.cashIncome+x.cashIncome,accrualIncome:a.accrualIncome+x.accrualIncome,expenses:a.expenses+x.expenses,cashProfit:a.cashProfit+x.cashProfit,accrualProfit:a.accrualProfit+x.accrualProfit,due:a.due+x.due}),{jobs:0,cashIncome:0,accrualIncome:0,expenses:0,cashProfit:0,accrualProfit:0,due:0});
+    return `<div class="print-title"><h2>মনির ডিজিটাল সেন্টার</h2><p>${year} সালের বার্ষিক আয়-ব্যয় বিবরণী</p></div>
+      <div class="date-summary"><div class="mini-stat">মোট কাজ<strong>${total.jobs}</strong></div><div class="mini-stat">প্রকৃত আদায়<strong>${money(total.cashIncome)}</strong></div><div class="mini-stat">মোট ব্যয়<strong>${money(total.expenses)}</strong></div><div class="mini-stat">Cash Basis লাভ<strong>${money(total.cashProfit)}</strong></div><div class="mini-stat">Accrual Basis লাভ<strong>${money(total.accrualProfit)}</strong></div><div class="mini-stat">কাজভিত্তিক বকেয়া<strong>${money(total.due)}</strong></div></div>
+      <div class="table-wrap"><table class="data-table"><thead><tr><th>মাস</th><th>কাজ</th><th>প্রকৃত আদায়</th><th>অর্জিত আয়</th><th>ব্যয়</th><th>Cash লাভ</th><th>Accrual লাভ</th><th>বকেয়া</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${x.monthName}</td><td>${x.jobs}</td><td>${money(x.cashIncome)}</td><td>${money(x.accrualIncome)}</td><td>${money(x.expenses)}</td><td>${money(x.cashProfit)}</td><td>${money(x.accrualProfit)}</td><td>${money(x.due)}</td></tr>`).join("")}<tr><th>সর্বমোট</th><th>${total.jobs}</th><th>${money(total.cashIncome)}</th><th>${money(total.accrualIncome)}</th><th>${money(total.expenses)}</th><th>${money(total.cashProfit)}</th><th>${money(total.accrualProfit)}</th><th>${money(total.due)}</th></tr></tbody></table></div>
+      <p class="notice">নোট: পুরোনো রেকর্ডে প্রতিটি কিস্তির আলাদা আদায়ের তারিখ নেই। তাই এই রিপোর্টে জন্ম নিবন্ধন ও অন্যান্য কাজের জমা বর্তমান রেকর্ডের তারিখের মাসে গণনা করা হয়েছে। এটি ঐতিহাসিক নগদ লেনদেনের পূর্ণাঙ্গ পুনর্গঠন নয়।</p>`;
   }
   function reportContent(date) {
     const rows = allWork().filter((x) => x.date === date);
     const income = dailyIncome(date);
-    const expense = accounts
-      .filter((x) => x.date === date && x.type === "expense")
-      .reduce((s, x) => s + Number(x.amount), 0);
+    const expense = accounts.filter((x) => x.date === date && x.type === "expense").reduce((s, x) => s + Number(x.amount), 0);
     return `<div class="print-title"><h2>মনির ডিজিটাল সেন্টার</h2><p>দৈনিক কাজের রিপোর্ট — ${esc(formatDate(date))}</p></div><div class="date-summary"><div class="mini-stat">মোট কাজ <strong>${rows.length}</strong></div><div class="mini-stat">আয় <strong>${money(income)}</strong></div><div class="mini-stat">ব্যয় <strong>${money(expense)}</strong></div></div><div class="table-wrap"><table class="data-table"><thead><tr><th>ক্রম</th><th>তারিখ</th><th>গ্রাহক</th><th>সেবা</th><th>মোট</th><th>জমা</th><th>বকেয়া</th><th>পেমেন্ট</th><th>মন্তব্য</th></tr></thead><tbody>${rows.length ? rows.map((x, i) => `<tr><td>${universalResults !== null ? `<input class="univ-row-select" type="checkbox" value="${esc(x.id)}" aria-label="${esc(x.name)} নির্বাচন"> ` : ""}${i + 1}</td><td>${esc(formatDate(x.date))}</td><td>${esc(x.person)}</td><td>${esc(x.kind)}</td><td>${money(x.total)}</td><td>${money(x.paid)}</td><td>${money(due(x))}</td><td>${status(x)}</td><td>${esc(x.comment)}</td></tr>`).join("") : `<tr><td colspan="9" class="empty">এই তারিখে কোনো কাজ নেই</td></tr>`}</tbody></table></div>`;
   }
   function renderSettings() {
@@ -527,13 +558,25 @@ window.MDC_AUTH_READY.then((authenticated) => {
     });
   }
   function bindReport() {
-    const update = () =>
-      ($("#reportOutput").innerHTML = reportContent(
-        $("#reportDate").value || today(),
-      ));
-    $("#reportDate").onchange = update;
+    const yearInput = $("#reportYear");
+    const annualOutput = $("#annualReportOutput");
+    const updateAnnual = () => { annualOutput.innerHTML = annualReportContent(Number(yearInput.value)); };
+    const updateDaily = () => { $("#reportOutput").innerHTML = reportContent($("#reportDate").value || today()); };
+    yearInput.onchange = updateAnnual;
+    $("#reportDate").onchange = updateDaily;
     $("#reportPrint").onclick = () => window.print();
-    update();
+    $("#annualPrint").onclick = () => window.print();
+    $("#annualCsv").onclick = () => {
+      const year = Number(yearInput.value);
+      const rows = annualFinancials(year);
+      const header = ["মাস","কাজ","প্রকৃত আদায়","অর্জিত আয়","ব্যয়","Cash Basis লাভ","Accrual Basis লাভ","বকেয়া"];
+      const csvRows = rows.map(x=>[x.monthName,x.jobs,x.cashIncome,x.accrualIncome,x.expenses,x.cashProfit,x.accrualProfit,x.due]);
+      const csv = "\\uFEFF" + [header,...csvRows].map(row=>row.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(",")).join("\\r\\n");
+      const blob = new Blob([csv],{type:"text/csv;charset=utf-8;"});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a"); a.href=url; a.download=`monir-digital-center-${year}-annual-report.csv`; a.click(); URL.revokeObjectURL(url);
+    };
+    updateAnnual(); updateDaily();
   }
   function bindSettings() {
     $("#exportData").onclick = async () => {
