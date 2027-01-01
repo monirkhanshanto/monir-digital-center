@@ -47,7 +47,7 @@ window.MDC_AUTH_READY.then((authenticated) => {
     editingBirth = null,
     editingOrder = null,
     editingAccount = null;
-  let services = [], births = [], orders = [], accounts = [];
+  let services = [], births = [], orders = [], accounts = [], payments = [], monthlyClosings = [];
 
   // Dashboard language preference; this changes interface labels only, never stored records or print output.
   let dashboardLang = localStorage.getItem("mdc_dashboard_language") || "bn";
@@ -147,11 +147,13 @@ window.MDC_AUTH_READY.then((authenticated) => {
       ...birthRows().map((x) => ({
         ...x,
         kind: "জন্ম নিবন্ধন",
+        sourceType: "birth",
         person: x.name,
       })),
       ...orderRows().map((x) => ({
         ...x,
         kind: x.service || "অন্যান্য",
+        sourceType: "order",
         person: x.name,
       })),
     ];
@@ -186,19 +188,17 @@ window.MDC_AUTH_READY.then((authenticated) => {
   // Birth work: total amount minus government fee; orders: collected amount;
   // accounts: extra income minus expenses for the same date range.
   function calculateIncome(matchesDate) {
-    const birthIncome = birthRows()
-      .filter((x) => matchesDate(x.date))
-      .reduce((sum, x) => sum + Number(x.total || 0) - Number(x.fee || 0), 0);
-    const orderIncome = orderRows()
-      .filter((x) => matchesDate(x.date))
-      .reduce((sum, x) => sum + Number(x.paid || 0), 0);
-    const extraIncome = accounts
-      .filter((x) => matchesDate(x.date) && x.type === "income")
-      .reduce((sum, x) => sum + Number(x.amount || 0), 0);
-    const expenses = accounts
-      .filter((x) => matchesDate(x.date) && x.type === "expense")
-      .reduce((sum, x) => sum + Number(x.amount || 0), 0);
-    return birthIncome + orderIncome + extraIncome - expenses;
+    const ledgerTotal = (type,id) => payments.filter(p => p.sourceType===type && p.sourceId===id).reduce((s,p)=>s+Number(p.amount||0),0);
+    const birthLegacyNet = birthRows().filter(x=>matchesDate(x.date)).reduce((sum,x)=>{
+      const legacy=Math.max(0,Number(x.paid||0)-ledgerTotal("birth",x.id));
+      return sum+legacy;
+    },0);
+    const orderLegacy = orderRows().filter(x=>matchesDate(x.date)).reduce((sum,x)=>sum+Math.max(0,Number(x.paid||0)-ledgerTotal("order",x.id)),0);
+    const ledgerCash = payments.filter(x=>matchesDate(x.date)).reduce((sum,x)=>sum+Number(x.amount||0),0);
+    const governmentFees = birthRows().filter(x=>matchesDate(x.date)).reduce((sum,x)=>sum+Math.min(Number(x.fee||0),Number(x.paid||0)),0);
+    const extraIncome = accounts.filter(x=>matchesDate(x.date)&&x.type==="income").reduce((sum,x)=>sum+Number(x.amount||0),0);
+    const expenses = accounts.filter(x=>matchesDate(x.date)&&x.type==="expense").reduce((sum,x)=>sum+Number(x.amount||0),0);
+    return birthLegacyNet + orderLegacy + ledgerCash + extraIncome - expenses - governmentFees;
   }
   function dailyIncome(date) {
     return calculateIncome((recordDate) => recordDate === date);
@@ -330,15 +330,55 @@ window.MDC_AUTH_READY.then((authenticated) => {
         : `<tr><td colspan="6" class="empty">কোনো হিসাব নেই</td></tr>`
     }</tbody></table></div>`;
   }
+  function monthlyFinancials(monthKey) {
+    const inMonth = (x) => String(x.date || "").slice(0, 7) === monthKey;
+    const birth = birthRows().filter(inMonth);
+    const workOrders = orderRows().filter(inMonth);
+    const extraIncome = accounts.filter(x => inMonth(x) && x.type === "income").reduce((s,x)=>s+Number(x.amount||0),0);
+    const expenses = accounts.filter(x => inMonth(x) && x.type === "expense").reduce((s,x)=>s+Number(x.amount||0),0);
+    const ledgerInMonth = payments.filter(x => String(x.date||"").slice(0,7) === monthKey);
+    const ledgerTotal = (type,id) => payments.filter(p => p.sourceType===type && p.sourceId===id).reduce((s,p)=>s+Number(p.amount||0),0);
+    const legacyBirthPaid = birth.reduce((s,x)=>s+Math.max(0,Number(x.paid||0)-ledgerTotal("birth",x.id)),0);
+    const legacyOrderPaid = workOrders.reduce((s,x)=>s+Math.max(0,Number(x.paid||0)-ledgerTotal("order",x.id)),0);
+    const birthCollected = legacyBirthPaid;
+    const orderCollected = legacyOrderPaid;
+    const ledgerCollected = ledgerInMonth.reduce((s,x)=>s+Number(x.amount||0),0);
+    const governmentFees = birth.reduce((s,x)=>s+Math.min(Number(x.fee||0),Number(x.paid||0)),0);
+    const birthEarned = birth.reduce((s,x)=>s+Math.max(0,Number(x.total||0)-Number(x.fee||0)),0);
+    const orderEarned = workOrders.reduce((s,x)=>s+Number(x.total||0),0);
+    const dueAmount = [...birth,...workOrders].reduce((s,x)=>s+due(x),0);
+    const cashIncome = birthCollected + orderCollected + ledgerCollected + extraIncome;
+    const accrualIncome = birthEarned + orderEarned + extraIncome;
+    return { jobs:birth.length+workOrders.length, cashIncome, accrualIncome, expenses, governmentFees, cashProfit:cashIncome-expenses-governmentFees, accrualProfit:accrualIncome-expenses, due:dueAmount, extraIncome, birthCollected, orderCollected, ledgerCollected };
+  }
+  function annualFinancials(year) {
+    return Array.from({length:12},(_,i)=>{
+      const monthKey = year + "-" + String(i+1).padStart(2,"0");
+      return {monthKey, monthName:new Date(year,i,1).toLocaleDateString("bn-BD",{month:"long"}), ...monthlyFinancials(monthKey)};
+    });
+  }
   function renderReports() {
-    return `<div class="page-heading"><div><h2>রিপোর্ট</h2><p>নির্বাচিত তারিখের কাজ ও আর্থিক সারসংক্ষেপ</p></div></div><div class="toolbar no-print"><label>তারিখ নির্বাচন করুন</label><input id="reportDate" type="date" value="${today()}"><button class="btn btn-light" id="reportPrint">প্রিন্ট রিপোর্ট</button></div><div id="reportOutput"></div>`;
+    const year = Number(today().slice(0,4));
+    return `<div class="page-heading"><div><h2>রিপোর্ট</h2><p>দৈনিক, মাসিক ও বার্ষিক আয়-ব্যয়ের সারসংক্ষেপ</p></div></div>
+      <div class="form-card no-print"><div class="toolbar"><label for="reportYear">বছর নির্বাচন</label><select id="reportYear">${Array.from({length:8},(_,i)=>year-i).map(y=>`<option value="${y}">${y}</option>`).join("")}</select><button class="btn btn-light" id="annualCsv">Excel রিপোর্ট ডাউনলোড</button><button class="btn btn-light" id="annualPrint">বার্ষিক রিপোর্ট প্রিন্ট</button></div></div>
+      <div id="annualReportOutput"></div>
+      <div class="form-card no-print"><h3>নতুন পেমেন্ট জমা</h3><form id="ledgerPaymentForm"><div class="form-grid"><div class="field"><label>কাজ নির্বাচন</label><select name="source" required><option value="">নির্বাচন করুন</option>${allWork().filter(x=>due(x)>0).map(x=>`<option value="${x.sourceType}|${esc(x.id)}">${esc(x.person)} — ${esc(x.kind)} — বকেয়া ${money(due(x))}</option>`).join("")}</select></div><div class="field"><label>জমার তারিখ</label><input type="date" name="date" value="${today()}" required></div><div class="field"><label>জমার পরিমাণ (৳)</label><input type="number" name="amount" min="1" step="1" required></div><div class="field"><label>মন্তব্য</label><input name="note" placeholder="ঐচ্ছিক"></div></div><div class="form-actions"><button class="btn btn-primary" type="submit">Cash পেমেন্ট সংরক্ষণ</button></div></form></div>
+      <div class="panel no-print"><h3>মাসিক ক্লোজিং</h3><div class="toolbar"><label for="closingMonth">মাস</label><input id="closingMonth" type="month" value="${today().slice(0,7)}"><button class="btn btn-primary" id="closeMonthButton">মাস ক্লোজ করুন</button></div><p class="notice">ক্লোজ করলে ওই মাসের রিপোর্ট স্থায়ীভাবে সংরক্ষিত হবে। পরে এই মাসে নতুন পেমেন্ট যোগ করা যাবে না।</p><div id="closingHistory">${monthlyClosings.map(x=>{const z=x.snapshot||{};const cash=Number(z.ledger_cash_received||0)+Number(z.birth_legacy_paid||0)+Number(z.order_legacy_paid||0)+Number(z.other_income||0);return `<p><strong>${esc(x.monthStart)}</strong> — ক্লোজড ${esc(formatDate(String(x.closedAt||"").slice(0,10)))} | আয় ${money(cash)} | ব্যয় ${money(z.expenses||0)} | বকেয়া ${money(z.outstanding_due||0)}</p>`;}).join("")||"<p>এখনো কোনো মাস ক্লোজ করা হয়নি।</p>"}</div></div>
+      <div class="panel no-print"><h3>সাম্প্রতিক পেমেন্ট</h3><div class="table-wrap"><table class="data-table"><thead><tr><th>তারিখ</th><th>ধরন</th><th>রেফারেন্স</th><th>পরিমাণ</th><th>মাধ্যম</th></tr></thead><tbody>${payments.slice(0,30).map(x=>{const r=x.sourceType==="birth"?births.find(y=>y.id===x.sourceId):orders.find(y=>y.id===x.sourceId);return `<tr><td>${esc(formatDate(x.date))}</td><td>${x.sourceType==="birth"?"জন্ম নিবন্ধন":"অন্যান্য কাজ"}</td><td>${esc(r?.name||"রেকর্ড নেই")}</td><td>${money(x.amount)}</td><td>Cash</td></tr>`}).join("")||'<tr><td colspan="5">কোনো নতুন পেমেন্ট নেই</td></tr>'}</tbody></table></div></div>
+      <div class="panel no-print"><h3>দৈনিক রিপোর্ট</h3><div class="toolbar"><label for="reportDate">তারিখ নির্বাচন করুন</label><input id="reportDate" type="date" value="${today()}"><button class="btn btn-light" id="reportPrint">প্রিন্ট রিপোর্ট</button></div></div><div id="reportOutput"></div>`;
+  }
+  function annualReportContent(year) {
+    const rows = annualFinancials(year);
+    const total = rows.reduce((a,x)=>({jobs:a.jobs+x.jobs,cashIncome:a.cashIncome+x.cashIncome,accrualIncome:a.accrualIncome+x.accrualIncome,expenses:a.expenses+x.expenses,governmentFees:a.governmentFees+x.governmentFees,cashProfit:a.cashProfit+x.cashProfit,accrualProfit:a.accrualProfit+x.accrualProfit,due:a.due+x.due}),{jobs:0,cashIncome:0,accrualIncome:0,expenses:0,governmentFees:0,cashProfit:0,accrualProfit:0,due:0});
+    return `<div class="print-title"><h2>মনির ডিজিটাল সেন্টার</h2><p>${year} সালের বার্ষিক আয়-ব্যয় বিবরণী</p></div>
+      <div class="date-summary"><div class="mini-stat">মোট কাজ<strong>${total.jobs}</strong></div><div class="mini-stat">প্রকৃত আদায়<strong>${money(total.cashIncome)}</strong></div><div class="mini-stat">মোট ব্যয়<strong>${money(total.expenses)}</strong></div><div class="mini-stat">Cash Basis লাভ<strong>${money(total.cashProfit)}</strong></div><div class="mini-stat">Accrual Basis লাভ<strong>${money(total.accrualProfit)}</strong></div><div class="mini-stat">কাজভিত্তিক বকেয়া<strong>${money(total.due)}</strong></div></div>
+      <div class="table-wrap"><table class="data-table"><thead><tr><th>মাস</th><th>কাজ</th><th>প্রকৃত আদায়</th><th>অর্জিত আয়</th><th>ব্যয়</th><th>সরকারি ফি</th><th>Cash লাভ</th><th>Accrual লাভ</th><th>বকেয়া</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${x.monthName}</td><td>${x.jobs}</td><td>${money(x.cashIncome)}</td><td>${money(x.accrualIncome)}</td><td>${money(x.expenses)}</td><td>${money(x.governmentFees)}</td><td>${money(x.cashProfit)}</td><td>${money(x.accrualProfit)}</td><td>${money(x.due)}</td></tr>`).join("")}<tr><th>সর্বমোট</th><th>${total.jobs}</th><th>${money(total.cashIncome)}</th><th>${money(total.accrualIncome)}</th><th>${money(total.expenses)}</th><th>${money(total.governmentFees)}</th><th>${money(total.cashProfit)}</th><th>${money(total.accrualProfit)}</th><th>${money(total.due)}</th></tr></tbody></table></div>
+      <p class="notice">নোট: পুরোনো রেকর্ডে প্রতিটি কিস্তির আলাদা আদায়ের তারিখ নেই; সেগুলো কাজের তারিখের মাসে দেখানো হয়েছে। সরকারি ফি আলাদা পরিশোধ-তারিখ সংরক্ষিত না থাকায় আবেদন মাসে দেখানো হয়। নতুন পেমেন্ট প্রকৃত জমার তারিখে গণনা হয়।</p>`;
   }
   function reportContent(date) {
     const rows = allWork().filter((x) => x.date === date);
     const income = dailyIncome(date);
-    const expense = accounts
-      .filter((x) => x.date === date && x.type === "expense")
-      .reduce((s, x) => s + Number(x.amount), 0);
+    const expense = accounts.filter((x) => x.date === date && x.type === "expense").reduce((s, x) => s + Number(x.amount), 0);
     return `<div class="print-title"><h2>মনির ডিজিটাল সেন্টার</h2><p>দৈনিক কাজের রিপোর্ট — ${esc(formatDate(date))}</p></div><div class="date-summary"><div class="mini-stat">মোট কাজ <strong>${rows.length}</strong></div><div class="mini-stat">আয় <strong>${money(income)}</strong></div><div class="mini-stat">ব্যয় <strong>${money(expense)}</strong></div></div><div class="table-wrap"><table class="data-table"><thead><tr><th>ক্রম</th><th>তারিখ</th><th>গ্রাহক</th><th>সেবা</th><th>মোট</th><th>জমা</th><th>বকেয়া</th><th>পেমেন্ট</th><th>মন্তব্য</th></tr></thead><tbody>${rows.length ? rows.map((x, i) => `<tr><td>${universalResults !== null ? `<input class="univ-row-select" type="checkbox" value="${esc(x.id)}" aria-label="${esc(x.name)} নির্বাচন"> ` : ""}${i + 1}</td><td>${esc(formatDate(x.date))}</td><td>${esc(x.person)}</td><td>${esc(x.kind)}</td><td>${money(x.total)}</td><td>${money(x.paid)}</td><td>${money(due(x))}</td><td>${status(x)}</td><td>${esc(x.comment)}</td></tr>`).join("") : `<tr><td colspan="9" class="empty">এই তারিখে কোনো কাজ নেই</td></tr>`}</tbody></table></div>`;
   }
   function renderSettings() {
@@ -527,13 +567,46 @@ window.MDC_AUTH_READY.then((authenticated) => {
     });
   }
   function bindReport() {
-    const update = () =>
-      ($("#reportOutput").innerHTML = reportContent(
-        $("#reportDate").value || today(),
-      ));
-    $("#reportDate").onchange = update;
+    const yearInput = $("#reportYear");
+    const annualOutput = $("#annualReportOutput");
+    const updateAnnual = () => { annualOutput.innerHTML = annualReportContent(Number(yearInput.value)); };
+    const updateDaily = () => { $("#reportOutput").innerHTML = reportContent($("#reportDate").value || today()); };
+    yearInput.onchange = updateAnnual;
+    $("#reportDate").onchange = updateDaily;
     $("#reportPrint").onclick = () => window.print();
-    update();
+    $("#annualPrint").onclick = () => window.print();
+    $("#annualCsv").onclick = () => {
+      const year = Number(yearInput.value);
+      const rows = annualFinancials(year);
+      const header = ["মাস","কাজ","প্রকৃত আদায়","অর্জিত আয়","ব্যয়","সরকারি ফি","Cash Basis লাভ","Accrual Basis লাভ","বকেয়া"];
+      const csvRows = rows.map(x=>[x.monthName,x.jobs,x.cashIncome,x.accrualIncome,x.expenses,x.governmentFees,x.cashProfit,x.accrualProfit,x.due]);
+      const csv = "\uFEFF" + [header,...csvRows].map(row=>row.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(",")).join("\r\n");
+      const blob = new Blob([csv],{type:"text/csv;charset=utf-8;"});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a"); a.href=url; a.download=`monir-digital-center-${year}-annual-report.csv`; a.click(); URL.revokeObjectURL(url);
+    };
+    $("#ledgerPaymentForm").onsubmit = async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target), [sourceType,sourceId] = String(fd.get("source")||"").split("|");
+      try {
+        await dataStore.recordPayment({sourceType,sourceId,amount:Number(fd.get("amount")),date:fd.get("date"),note:fd.get("note")});
+        const latest=await dataStore.loadAll();
+        births=latest.births;orders=latest.orders;accounts=latest.accounts;services=latest.services;payments=latest.payments;monthlyClosings=latest.monthlyClosings;
+        toast("পেমেন্ট লেজারে সংরক্ষণ হয়েছে");render();
+      } catch(err) { toast(err.message||"পেমেন্ট সংরক্ষণ হয়নি"); }
+    };
+    $("#closeMonthButton").onclick = async () => {
+      const month=$("#closingMonth").value;
+      if(!month) { toast("মাস নির্বাচন করুন"); return; }
+      if(!confirm(month+" মাসের হিসাব স্থায়ীভাবে ক্লোজ করবেন?")) return;
+      try {
+        await dataStore.closeMonth(month+"-01");
+        const latest=await dataStore.loadAll();
+        births=latest.births;orders=latest.orders;accounts=latest.accounts;services=latest.services;payments=latest.payments;monthlyClosings=latest.monthlyClosings;
+        toast("মাসিক হিসাব ক্লোজ হয়েছে");render();
+      } catch(err) { toast(err.message||"মাসিক ক্লোজিং হয়নি"); }
+    };
+    updateAnnual(); updateDaily();
   }
   function bindSettings() {
     $("#exportData").onclick = async () => {
@@ -562,7 +635,7 @@ window.MDC_AUTH_READY.then((authenticated) => {
         if (!confirm("ব্যাকআপের রেকর্ডগুলো Supabase-এ যোগ/আপডেট হবে। বিদ্যমান অন্য রেকর্ড মুছে ফেলা হবে না। চালিয়ে যাবেন?")) return;
         await dataStore.importAll(d);
         const latest = await dataStore.loadAll();
-        births = latest.births; services = latest.services; orders = latest.orders; accounts = latest.accounts;
+        births = latest.births; services = latest.services; orders = latest.orders; accounts = latest.accounts; payments = latest.payments || []; monthlyClosings = latest.monthlyClosings || [];
         toast("ব্যাকআপের তথ্য Supabase-এ সংরক্ষিত হয়েছে"); render();
       } catch (err) {
         console.error("Backup import failed", err);
@@ -676,7 +749,7 @@ window.MDC_AUTH_READY.then((authenticated) => {
   (async () => {
     try {
       const data = await dataStore.loadAll();
-      births = data.births; orders = data.orders; accounts = data.accounts; services = data.services;
+      births = data.births; orders = data.orders; accounts = data.accounts; services = data.services; payments = data.payments || []; monthlyClosings = data.monthlyClosings || [];
       if (!services.length) services = DEFAULT_SERVICES.slice();
       render();
     } catch (err) {
