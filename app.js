@@ -191,7 +191,7 @@ window.MDC_AUTH_READY.then((authenticated) => {
     const ledgerTotal = (type,id) => payments.filter(p => p.sourceType===type && p.sourceId===id).reduce((s,p)=>s+Number(p.amount||0),0);
     const birthLegacyNet = birthRows().filter(x=>matchesDate(x.date)).reduce((sum,x)=>{
       const legacy=Math.max(0,Number(x.paid||0)-ledgerTotal("birth",x.id));
-      return sum+Math.max(0,legacy-Math.min(legacy,Number(x.fee||0)));
+      return sum+legacy;
     },0);
     const orderLegacy = orderRows().filter(x=>matchesDate(x.date)).reduce((sum,x)=>sum+Math.max(0,Number(x.paid||0)-ledgerTotal("order",x.id)),0);
     const ledgerCash = payments.filter(x=>matchesDate(x.date)).reduce((sum,x)=>sum+Number(x.amount||0),0);
