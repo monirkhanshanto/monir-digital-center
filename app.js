@@ -186,10 +186,10 @@ window.MDC_AUTH_READY.then((authenticated) => {
   // Birth work: total amount minus government fee; orders: collected amount;
   // accounts: extra income minus expenses for the same date range.
   function calculateIncome(matchesDate) {
-    const birthIncome = birthRows()
+    const birthCollected = birthRows()
       .filter((x) => matchesDate(x.date))
-      .reduce((sum, x) => sum + Number(x.total || 0) - Number(x.fee || 0), 0);
-    const orderIncome = orderRows()
+      .reduce((sum, x) => sum + Math.max(0, Number(x.paid || 0) - Math.min(Number(x.paid || 0), Number(x.fee || 0))), 0);
+    const orderCollected = orderRows()
       .filter((x) => matchesDate(x.date))
       .reduce((sum, x) => sum + Number(x.paid || 0), 0);
     const extraIncome = accounts
@@ -198,7 +198,7 @@ window.MDC_AUTH_READY.then((authenticated) => {
     const expenses = accounts
       .filter((x) => matchesDate(x.date) && x.type === "expense")
       .reduce((sum, x) => sum + Number(x.amount || 0), 0);
-    return birthIncome + orderIncome + extraIncome - expenses;
+    return birthCollected + orderCollected + extraIncome - expenses;
   }
   function dailyIncome(date) {
     return calculateIncome((recordDate) => recordDate === date);
