@@ -11,7 +11,7 @@
   const check = (result) => { if (result.error) throw result.error; return result.data; };
   async function loadAll() {
     if (!client || !uid()) throw new Error("Supabase লগইন পাওয়া যায়নি।");
-    const [b,o,a,s] = await Promise.all([
+    const [b,o,a,s,p,c] = await Promise.all([
       client.from("birth_applications").select("*").order("application_date",{ascending:false}),
       client.from("orders").select("*").order("order_date",{ascending:false}),
       client.from("accounts").select("*").order("entry_date",{ascending:false}),
