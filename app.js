@@ -188,19 +188,17 @@ window.MDC_AUTH_READY.then((authenticated) => {
   // Birth work: total amount minus government fee; orders: collected amount;
   // accounts: extra income minus expenses for the same date range.
   function calculateIncome(matchesDate) {
-    const birthCollected = birthRows()
-      .filter((x) => matchesDate(x.date))
-      .reduce((sum, x) => sum + Math.max(0, Number(x.paid || 0) - Math.min(Number(x.paid || 0), Number(x.fee || 0))), 0);
-    const orderCollected = orderRows()
-      .filter((x) => matchesDate(x.date))
-      .reduce((sum, x) => sum + Number(x.paid || 0), 0);
-    const extraIncome = accounts
-      .filter((x) => matchesDate(x.date) && x.type === "income")
-      .reduce((sum, x) => sum + Number(x.amount || 0), 0);
-    const expenses = accounts
-      .filter((x) => matchesDate(x.date) && x.type === "expense")
-      .reduce((sum, x) => sum + Number(x.amount || 0), 0);
-    return birthCollected + orderCollected + extraIncome - expenses;
+    const ledgerTotal = (type,id) => payments.filter(p => p.sourceType===type && p.sourceId===id).reduce((s,p)=>s+Number(p.amount||0),0);
+    const birthLegacyNet = birthRows().filter(x=>matchesDate(x.date)).reduce((sum,x)=>{
+      const legacy=Math.max(0,Number(x.paid||0)-ledgerTotal("birth",x.id));
+      return sum+Math.max(0,legacy-Math.min(legacy,Number(x.fee||0)));
+    },0);
+    const orderLegacy = orderRows().filter(x=>matchesDate(x.date)).reduce((sum,x)=>sum+Math.max(0,Number(x.paid||0)-ledgerTotal("order",x.id)),0);
+    const ledgerCash = payments.filter(x=>matchesDate(x.date)).reduce((sum,x)=>sum+Number(x.amount||0),0);
+    const governmentFees = birthRows().filter(x=>matchesDate(x.date)).reduce((sum,x)=>sum+Math.min(Number(x.fee||0),Number(x.paid||0)),0);
+    const extraIncome = accounts.filter(x=>matchesDate(x.date)&&x.type==="income").reduce((sum,x)=>sum+Number(x.amount||0),0);
+    const expenses = accounts.filter(x=>matchesDate(x.date)&&x.type==="expense").reduce((sum,x)=>sum+Number(x.amount||0),0);
+    return birthLegacyNet + orderLegacy + ledgerCash + extraIncome - expenses - governmentFees;
   }
   function dailyIncome(date) {
     return calculateIncome((recordDate) => recordDate === date);
