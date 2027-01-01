@@ -147,11 +147,13 @@ window.MDC_AUTH_READY.then((authenticated) => {
       ...birthRows().map((x) => ({
         ...x,
         kind: "জন্ম নিবন্ধন",
+        sourceType: "birth",
         person: x.name,
       })),
       ...orderRows().map((x) => ({
         ...x,
         kind: x.service || "অন্যান্য",
+        sourceType: "order",
         person: x.name,
       })),
     ];
@@ -362,7 +364,7 @@ window.MDC_AUTH_READY.then((authenticated) => {
     return `<div class="page-heading"><div><h2>রিপোর্ট</h2><p>দৈনিক, মাসিক ও বার্ষিক আয়-ব্যয়ের সারসংক্ষেপ</p></div></div>
       <div class="form-card no-print"><div class="toolbar"><label for="reportYear">বছর নির্বাচন</label><select id="reportYear">${Array.from({length:8},(_,i)=>year-i).map(y=>`<option value="${y}">${y}</option>`).join("")}</select><button class="btn btn-light" id="annualCsv">Excel রিপোর্ট ডাউনলোড</button><button class="btn btn-light" id="annualPrint">বার্ষিক রিপোর্ট প্রিন্ট</button></div></div>
       <div id="annualReportOutput"></div>
-      <div class="form-card no-print"><h3>নতুন পেমেন্ট জমা</h3><form id="ledgerPaymentForm"><div class="form-grid"><div class="field"><label>কাজ নির্বাচন</label><select name="source" required><option value="">নির্বাচন করুন</option>${allWork().map(x=>`<option value="${x.kind==="জন্ম নিবন্ধন"?"birth":"order"}|${esc(x.id)}">${esc(x.person)} — ${esc(x.kind)} — বকেয়া ${money(due(x))}</option>`).join("")}</select></div><div class="field"><label>জমার তারিখ</label><input type="date" name="date" value="${today()}" required></div><div class="field"><label>জমার পরিমাণ (৳)</label><input type="number" name="amount" min="1" step="1" required></div><div class="field"><label>মন্তব্য</label><input name="note" placeholder="ঐচ্ছিক"></div></div><div class="form-actions"><button class="btn btn-primary" type="submit">Cash পেমেন্ট সংরক্ষণ</button></div></form></div>
+      <div class="form-card no-print"><h3>নতুন পেমেন্ট জমা</h3><form id="ledgerPaymentForm"><div class="form-grid"><div class="field"><label>কাজ নির্বাচন</label><select name="source" required><option value="">নির্বাচন করুন</option>${allWork().filter(x=>due(x)>0).map(x=>`<option value="${x.sourceType}|${esc(x.id)}">${esc(x.person)} — ${esc(x.kind)} — বকেয়া ${money(due(x))}</option>`).join("")}</select></div><div class="field"><label>জমার তারিখ</label><input type="date" name="date" value="${today()}" required></div><div class="field"><label>জমার পরিমাণ (৳)</label><input type="number" name="amount" min="1" step="1" required></div><div class="field"><label>মন্তব্য</label><input name="note" placeholder="ঐচ্ছিক"></div></div><div class="form-actions"><button class="btn btn-primary" type="submit">Cash পেমেন্ট সংরক্ষণ</button></div></form></div>
       <div class="panel no-print"><h3>মাসিক ক্লোজিং</h3><div class="toolbar"><label for="closingMonth">মাস</label><input id="closingMonth" type="month" value="${today().slice(0,7)}"><button class="btn btn-primary" id="closeMonthButton">মাস ক্লোজ করুন</button></div><p class="notice">ক্লোজ করলে ওই মাসের রিপোর্ট স্থায়ীভাবে সংরক্ষিত হবে। পরে এই মাসে নতুন পেমেন্ট যোগ করা যাবে না।</p><div id="closingHistory">${monthlyClosings.map(x=>`<p>${esc(x.monthStart)} — ক্লোজড ${esc(formatDate(String(x.closedAt||"").slice(0,10)))}</p>`).join("")||"<p>এখনো কোনো মাস ক্লোজ করা হয়নি।</p>"}</div></div>
       <div class="panel no-print"><h3>সাম্প্রতিক পেমেন্ট</h3><div class="table-wrap"><table class="data-table"><thead><tr><th>তারিখ</th><th>ধরন</th><th>রেফারেন্স</th><th>পরিমাণ</th><th>মাধ্যম</th></tr></thead><tbody>${payments.slice(0,30).map(x=>{const r=x.sourceType==="birth"?births.find(y=>y.id===x.sourceId):orders.find(y=>y.id===x.sourceId);return `<tr><td>${esc(formatDate(x.date))}</td><td>${x.sourceType==="birth"?"জন্ম নিবন্ধন":"অন্যান্য কাজ"}</td><td>${esc(r?.name||"রেকর্ড নেই")}</td><td>${money(x.amount)}</td><td>Cash</td></tr>`}).join("")||'<tr><td colspan="5">কোনো নতুন পেমেন্ট নেই</td></tr>'}</tbody></table></div></div>
       <div class="panel no-print"><h3>দৈনিক রিপোর্ট</h3><div class="toolbar"><label for="reportDate">তারিখ নির্বাচন করুন</label><input id="reportDate" type="date" value="${today()}"><button class="btn btn-light" id="reportPrint">প্রিন্ট রিপোর্ট</button></div></div><div id="reportOutput"></div>`;
