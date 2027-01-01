@@ -4,6 +4,7 @@
   const client = window.MDC_SUPABASE;
   const fail = (error) => { if (error) throw error; };
   const uid = () => window.MDC_CURRENT_USER?.id || null;
+  const localDate = () => { const d=new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; };
   const birthFromDb = r => ({ id:r.id, date:r.application_date, name:r.customer_name, dob:r.date_of_birth, applicationNo:r.application_no || "", type:r.application_type || "", mobile:r.mobile || "", village:r.village || "", comment:r.comment || "", fee:Number(r.fee || 0), total:Number(r.total || 0), paid:Number(r.paid || 0), delivery:r.delivery_status || "received" });
   const orderFromDb = r => ({ id:r.id, date:r.order_date, name:r.customer_name, mobile:r.mobile || "", service:r.service_name || "", total:Number(r.total || 0), paid:Number(r.paid || 0), comment:r.comment || "" });
   const accountFromDb = r => ({ id:r.id, date:r.entry_date, type:r.entry_type, category:r.category || "", amount:Number(r.amount || 0), note:r.note || "" });
@@ -34,7 +35,7 @@
     const delta=importingBackup?0:Math.max(0,requested-oldPaid);
     const row={id:x.id,application_date:x.date,customer_name:x.name,date_of_birth:x.dob,application_no:x.applicationNo||null,application_type:x.type||"",mobile:x.mobile||"",village:x.village||"",comment:x.comment||"",fee:Number(x.fee||0),total:Number(x.total||0),paid:importingBackup?(existing?oldPaid:requested):oldPaid,delivery_status:x.delivery||"received",updated_by:actor};
     check(await client.from("birth_applications").upsert(row,{onConflict:"id"}));
-    if(delta>0) check(await client.from("payment_transactions").insert({source_type:"birth",source_id:x.id,amount:delta,payment_method:"cash",received_on:new Date().toISOString().slice(0,10),created_by:actor}));
+    if(delta>0) check(await client.from("payment_transactions").insert({source_type:"birth",source_id:x.id,amount:delta,payment_method:"cash",received_on:localDate(),created_by:actor}));
   }
   async function deleteBirth(id){check(await client.from("birth_applications").delete().eq("id",id));}
   async function saveOrder(x){
@@ -45,7 +46,7 @@
     const delta=importingBackup?0:Math.max(0,requested-oldPaid);
     const row={id:x.id,order_date:x.date,customer_name:x.name,mobile:x.mobile||"",service_name:x.service||"",total:Number(x.total||0),paid:importingBackup?(existing?oldPaid:requested):oldPaid,comment:x.comment||"",updated_by:actor};
     check(await client.from("orders").upsert(row,{onConflict:"id"}));
-    if(delta>0) check(await client.from("payment_transactions").insert({source_type:"order",source_id:x.id,amount:delta,payment_method:"cash",received_on:new Date().toISOString().slice(0,10),created_by:actor}));
+    if(delta>0) check(await client.from("payment_transactions").insert({source_type:"order",source_id:x.id,amount:delta,payment_method:"cash",received_on:localDate(),created_by:actor}));
   }
   async function deleteOrder(id){check(await client.from("orders").delete().eq("id",id));}
   async function saveAccount(x){
@@ -67,7 +68,7 @@
     if(!(Number(x.amount)>0)) throw new Error("জমার পরিমাণ সঠিক দিন");
     check(await client.from("payment_transactions").insert({
       source_type:x.sourceType,source_id:x.sourceId,amount:Number(x.amount),
-      payment_method:"cash",received_on:x.date||new Date().toISOString().slice(0,10),
+      payment_method:"cash",received_on:x.date||localDate(),
       note:x.note||"",created_by:actor
     }));
   }
