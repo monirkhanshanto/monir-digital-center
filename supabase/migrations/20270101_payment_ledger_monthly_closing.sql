@@ -135,6 +135,7 @@ declare
 begin
   if not public.current_user_is_main_admin() then raise exception 'শুধু প্রধান প্রশাসক মাস ক্লোজ করতে পারবেন'; end if;
   if p_month_start is null or p_month_start<>v_start then raise exception 'মাসের প্রথম তারিখ নির্বাচন করুন'; end if;
+  if v_start>date_trunc('month',current_date)::date then raise exception 'ভবিষ্যৎ মাস ক্লোজ করা যাবে না'; end if;
   if exists(select 1 from public.monthly_closings where month_start=v_start) then raise exception 'এই মাস ইতোমধ্যে ক্লোজ করা হয়েছে'; end if;
   select jsonb_build_object(
     'month_start',v_start,'month_end_exclusive',v_end,
@@ -148,7 +149,7 @@ begin
     'expenses',(select coalesce(sum(amount),0) from public.accounts where entry_type='expense' and entry_date>=v_start and entry_date<v_end),
     'government_fees',(select coalesce(sum(least(fee,paid)),0) from public.birth_applications where application_date>=v_start and application_date<v_end),
     'outstanding_due',(select coalesce(sum(greatest(total-paid,0)),0) from public.birth_applications where application_date>=v_start and application_date<v_end)+(select coalesce(sum(greatest(total-paid,0)),0) from public.orders where order_date>=v_start and order_date<v_end),
-    'basis_note','Legacy aggregate paid values are assigned to the work date because historical receipt dates were not stored. Ledger receipts use actual received_on dates.'
+    'basis_note','Legacy aggregate paid values are assigned to the work date. Government fees are assigned to the application month because separate fee-remittance dates are not stored. New ledger receipts use actual received_on dates.'
   ) into v_snapshot;
   insert into public.monthly_closings(month_start,closed_by,snapshot,note) values(v_start,(select auth.uid()),v_snapshot,coalesce(p_note,''));
   return v_snapshot;
