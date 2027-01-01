@@ -336,7 +336,7 @@ window.MDC_AUTH_READY.then((authenticated) => {
     const workOrders = orderRows().filter(inMonth);
     const extraIncome = accounts.filter(x => inMonth(x) && x.type === "income").reduce((s,x)=>s+Number(x.amount||0),0);
     const expenses = accounts.filter(x => inMonth(x) && x.type === "expense").reduce((s,x)=>s+Number(x.amount||0),0);
-    const birthCollected = birth.reduce((s,x)=>s+Number(x.paid||0),0);
+    const birthCollected = birth.reduce((s,x)=>s+Math.max(0,Number(x.paid||0)-Math.min(Number(x.paid||0),Number(x.fee||0))),0);
     const orderCollected = workOrders.reduce((s,x)=>s+Number(x.paid||0),0);
     const birthEarned = birth.reduce((s,x)=>s+Math.max(0,Number(x.total||0)-Number(x.fee||0)),0);
     const orderEarned = workOrders.reduce((s,x)=>s+Number(x.total||0),0);
@@ -571,7 +571,7 @@ window.MDC_AUTH_READY.then((authenticated) => {
       const rows = annualFinancials(year);
       const header = ["মাস","কাজ","প্রকৃত আদায়","অর্জিত আয়","ব্যয়","Cash Basis লাভ","Accrual Basis লাভ","বকেয়া"];
       const csvRows = rows.map(x=>[x.monthName,x.jobs,x.cashIncome,x.accrualIncome,x.expenses,x.cashProfit,x.accrualProfit,x.due]);
-      const csv = "\\uFEFF" + [header,...csvRows].map(row=>row.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(",")).join("\\r\\n");
+      const csv = "\uFEFF" + [header,...csvRows].map(row=>row.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(",")).join("\r\n");
       const blob = new Blob([csv],{type:"text/csv;charset=utf-8;"});
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a"); a.href=url; a.download=`monir-digital-center-${year}-annual-report.csv`; a.click(); URL.revokeObjectURL(url);
